@@ -107,7 +107,7 @@ The last column points to the matching rule in [decisions.md](decisions.md).
 | Revenue | Sum of invoices, excluding tax |
 | Gross margin | Sum of (net unit price - unit cost) x shipped quantity |
 | Backorder | Cartons ordered but not shipped by the end, split into "waiting for stock" (not allocated) and "waiting for picking" (allocated, not picked) |
-| Picking delay | Average nights an allocated carton waits in the racks before it is picked, by customer tier |
+| Picking delay | Average nights an allocated carton stays in the racks, by customer tier. A carton that is never picked counts until the last night, so its real wait would be longer |
 | Fill rate by tier | Fill rate for Key, Standard and Small customers separately |
 | Worst-served customer | The customer with the lowest fill rate |
 | Picking distance saved | (Line sequence distance - shortest distance) / line sequence distance |

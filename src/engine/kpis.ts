@@ -31,7 +31,7 @@ export interface TierKpis {
   waitingForPicking: number;
   /** One reserved carton left in the racks overnight counts as one carton-day. */
   reservedCartonDays: number;
-  /** Average nights an allocated carton waits before it is picked, within the simulated days. */
+  /** Average nights an allocated carton stays in the racks. Never picked: counted until the last night. */
   averagePickingDelay: number;
 }
 

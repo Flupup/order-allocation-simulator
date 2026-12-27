@@ -38,7 +38,7 @@ One statement is weaker than it looks in the main dataset: "Key customers first"
 
 ## Results for the main dataset
 
-"Picking delay" is the average number of nights an allocated carton stays in the racks before it is picked, within the simulated days.
+"Picking delay" is the average number of nights an allocated carton stays in the racks. A carton that is never picked counts until the last simulated night, so its real wait would be longer.
 
 <!-- demo:start -->
 

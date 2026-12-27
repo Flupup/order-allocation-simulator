@@ -48,4 +48,28 @@ export const MUTANTS = [
     find: "Math.min(viaFront, viaBack)",
     replace: "(viaFront + 0 * viaBack)",
   },
+  {
+    rule: "Picking queue: highest margin first is picked in order sequence",
+    file: "src/engine/simulate.ts",
+    find: "RANKING[policy](a.line, b.line)",
+    replace: 'RANKING[policy === "margin" ? "fcfs" : policy](a.line, b.line)',
+  },
+  {
+    rule: "Picking queue: proportional is picked by margin",
+    file: "src/engine/simulate.ts",
+    find: "RANKING[policy](a.line, b.line)",
+    replace: 'RANKING[policy === "proportional" ? "margin" : policy](a.line, b.line)',
+  },
+  {
+    rule: "FIFO: the bin code tie-breaker is reversed",
+    file: "src/engine/simulate.ts",
+    find: "compareText(binCode(a), binCode(b))",
+    replace: "compareText(binCode(b), binCode(a))",
+  },
+  {
+    rule: "KPI: an order is on time when any part of it is",
+    file: "src/engine/kpis.ts",
+    find: "of(l).shippedOnTime < l.quantity",
+    replace: "of(l).shippedOnTime === 0",
+  },
 ];
