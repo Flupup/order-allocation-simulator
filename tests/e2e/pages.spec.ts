@@ -1,0 +1,106 @@
+import { expect, expectAccessible, expectNoSidewaysScroll, test } from "./support";
+
+const PAGES = [
+  { name: "Overview", hash: "#/", ready: "All four ship the same 23,568 cartons." },
+  { name: "Simulate", hash: "#/simulate", ready: "The week’s ledger is written after day 6." },
+  { name: "Warehouse", hash: "#/warehouse", ready: "Over the whole week the pickers walk" },
+  { name: "Order trace", hash: "#/trace", ready: "Ordered on day" },
+  { name: "Method", hash: "#/method", ready: "In SAP terms" },
+  { name: "Business decisions", hash: "#/documents/decisions", ready: "during peak demand" },
+  { name: "Results document", hash: "#/documents/results", ready: "Simulated" },
+  { name: "Unknown page", hash: "#/nowhere", ready: "Nothing on this shelf" },
+];
+
+for (const { name, hash, ready } of PAGES) {
+  test(`${name} opens, fits the screen and is accessible`, async ({ page }) => {
+    await page.goto(hash);
+    await expect(page.getByText(ready).first()).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
+    await expect(page.getByRole("main")).toHaveCount(1);
+    await expectNoSidewaysScroll(page);
+    await expectAccessible(page);
+  });
+}
+
+test("Overview compares four policies without starting a simulation", async ({ page }) => {
+  let workers = 0;
+  page.on("worker", () => workers++);
+  await page.goto("");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who gets the stock when there isn’t enough?");
+  for (const policy of ["fcfs", "key", "proportional", "margin"]) await expect(page.locator(`[data-policy=${policy}]`)).toBeVisible();
+  await expect(page.locator("[data-policy=key]")).toContainText("19.2%");
+  await expect(page.getByText("Simulated data.")).toBeVisible();
+  expect(workers).toBe(0);
+  await page.getByRole("link", { name: "Play the week" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play the week");
+});
+
+test("the menu reaches every page and carries the chosen week along", async ({ page }) => {
+  await page.goto("#/simulate?condition=normal&policy=margin");
+  const menu = page.getByRole("navigation", { name: "Pages" });
+  for (const name of ["Warehouse", "Order trace", "Method", "Overview", "Simulate"]) {
+    await menu.getByRole("link", { name, exact: true }).click();
+    await expect(menu.getByRole("link", { name, exact: true })).toHaveAttribute("aria-current", "page");
+  }
+  await expect(page.getByRole("radio", { name: /Normal week/ })).toBeChecked();
+  await expect(page.getByRole("radio", { name: /Highest margin first/ })).toBeChecked();
+});
+
+test("the skip link jumps over the menu", async ({ page }) => {
+  await page.goto("");
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#content")).toBeFocused();
+});
+
+test("View SQL shows the query that ran", async ({ page }) => {
+  await page.goto("");
+  await page.getByText("View SQL for the four policies").click();
+  await expect(page.getByLabel("SQL for the four policies")).toContainText("SELECT");
+  await expectNoSidewaysScroll(page);
+});
+
+test("Warehouse shows both routes for a chosen order, round by round", async ({ page }) => {
+  await page.goto("#/warehouse");
+  const order = page.getByRole("combobox", { name: "Order" });
+  await expect(page.getByRole("img", { name: /^Route in the order of the list/ })).toBeVisible();
+  const before = await page.getByRole("img", { name: /^Shortest route/ }).getAttribute("aria-label");
+
+  await order.selectOption({ index: 5 });
+  await expect(page).toHaveURL(/order=SO/);
+  await expect(page.getByRole("img", { name: /^Shortest route/ })).not.toHaveAttribute("aria-label", before!);
+
+  await page.getByRole("combobox", { name: "when we serve" }).selectOption("key");
+  await page.getByRole("combobox", { name: "in a" }).selectOption("normal");
+  await expect(page).toHaveURL(/condition=normal&policy=key/);
+  await expect(page.getByText("Over the whole week the pickers walk")).toBeVisible();
+  await expectNoSidewaysScroll(page);
+});
+
+test("Warehouse says so when the chosen order was never picked", async ({ page }) => {
+  await page.goto("#/warehouse?condition=peak&policy=fcfs&order=SO999");
+  await expect(page.getByText("Nothing of SO999 was picked this week")).toBeVisible();
+});
+
+test("Order trace follows one order from reservation to invoice", async ({ page }) => {
+  await page.goto("#/trace?condition=peak&policy=key&order=SO048");
+  const slip = page.locator(".order-slip");
+  await expect(slip).toContainText("Purple Goat Mart");
+  await expect(slip).toContainText("On time, in full");
+  const days = page.locator(".days > li");
+  await expect(days).toHaveCount(2);
+  await expect(days.first()).toContainText("53 cartons reserved, waiting for a picker.");
+  await expect(days.last()).toContainText("The order is complete.");
+  await expect(page.getByText("Rp 25,810,260")).toBeVisible();
+
+  await page.getByRole("combobox", { name: "when we serve" }).selectOption("margin");
+  await expect(page).toHaveURL(/policy=margin/);
+  await expectAccessible(page);
+});
+
+test("Method opens the project's documents", async ({ page }) => {
+  await page.goto("#/method");
+  await page.getByRole("link", { name: "Business decisions" }).click();
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/decisions/i);
+});

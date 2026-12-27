@@ -3,6 +3,8 @@ import type { Kpis, TierKpis } from "../engine/kpis";
 import type { Policy, Tier } from "../engine/types";
 import dailyBackorderSql from "./queries/daily_backorder.sql?raw";
 import kpiByPolicySql from "./queries/kpi_by_policy.sql?raw";
+import orderTraceSql from "./queries/order_trace.sql?raw";
+import orderWalkSql from "./queries/order_walk.sql?raw";
 import reconciliationSql from "./queries/reconciliation.sql?raw";
 import serviceByTierSql from "./queries/service_by_tier.sql?raw";
 import worstServedSql from "./queries/worst_served.sql?raw";
@@ -46,6 +48,35 @@ export interface DailyBackorderRow {
   backorderCartons: number;
 }
 
+export interface OrderTraceRow {
+  day: number;
+  lineNo: number;
+  productName: string;
+  orderedCartons: number;
+  reservedCartons: number;
+  pickedCartons: number;
+  pickedFrom: string | null;
+  shipmentId: string | null;
+  shippedCartons: number;
+  invoiceId: string | null;
+  invoicedCartons: number;
+  netUnitPrice: number | null;
+  amount: number;
+  waitingForStock: number;
+  waitingForPicking: number;
+}
+
+export interface OrderWalkRow {
+  day: number;
+  tourNo: number;
+  baselineDistance: number;
+  optimisedDistance: number;
+  distanceSaved: number;
+  weekBaselineDistance: number;
+  weekOptimisedDistance: number;
+  weekDistanceSaved: number;
+}
+
 /** A report is a query plus the shape of its rows. The UI shows `sql` exactly as it ran. */
 export interface Report<Row> {
   sql: string;
@@ -59,7 +90,12 @@ export const REPORTS = {
   worstServed: { sql: worstServedSql } as Report<WorstServedRow>,
   reconciliation: { sql: reconciliationSql } as Report<ReconciliationRow>,
   dailyBackorder: { sql: dailyBackorderSql } as Report<DailyBackorderRow>,
+  orderTrace: { sql: orderTraceSql } as Report<OrderTraceRow>,
+  orderWalk: { sql: orderWalkSql } as Report<OrderWalkRow>,
 };
+
+export type ReportName = keyof typeof REPORTS;
+export type RowOf<Name extends ReportName> = NonNullable<(typeof REPORTS)[Name]["row"]>;
 
 const camelCase = (name: string) => name.replace(/_([a-z])/g, (_, letter: string) => letter.toUpperCase());
 

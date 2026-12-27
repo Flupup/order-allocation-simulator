@@ -1,0 +1,86 @@
+import { expect, expectAccessible, expectNoSidewaysScroll, test } from "./support";
+
+test("Next day walks through the week and ends at the ledger", async ({ page }) => {
+  await page.goto("#/simulate?policy=key");
+  const next = page.getByRole("button", { name: "Next day" });
+  const note = page.getByRole("region", { name: /Delivery note/ });
+  for (let day = 1; day <= 6; day++) {
+    await next.click();
+    await expect(note).toHaveAccessibleName(`Delivery note, day ${day}`);
+    await expect(note.locator(".stamp")).toBeVisible();
+  }
+  await expect(next).toBeDisabled();
+  await expect(note).toContainText("5,899 short");
+
+  const ledger = page.getByRole("region", { name: "Peak season, key customers first" });
+  await expect(ledger).toContainText("Small shops got 19.2%");
+  await expect(ledger).toContainText("Rp 707,118,784");
+  await expect(ledger).toContainText("None of them differs from its invoice.");
+  await expect(ledger.getByText("View SQL")).toHaveCount(5);
+  await expectNoSidewaysScroll(page);
+  await expectAccessible(page);
+
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(ledger).toBeHidden();
+  await expect(next).toBeEnabled();
+});
+
+test("Skip to results shows the same ledger", async ({ page }) => {
+  await page.goto("#/simulate?policy=key");
+  await page.getByRole("button", { name: "Skip to results" }).click();
+  await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("93 of 300 orders");
+});
+
+test("the week and the policy can be changed by keyboard", async ({ page }) => {
+  await page.goto("#/simulate");
+  await page.getByRole("radio", { name: /Peak season/ }).focus();
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: /Stock shortage/ })).toBeChecked();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("ArrowDown");
+  await expect(page.getByRole("radio", { name: /Key customers first/ })).toBeChecked();
+  await expect(page).toHaveURL(/condition=shortage&policy=key/);
+
+  const skip = page.getByRole("button", { name: "Skip to results" });
+  await skip.focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByRole("region", { name: "Stock shortage, key customers first" })).toContainText("The same week, all four ways");
+});
+
+test("the normal week ends with little left to complain about", async ({ page }) => {
+  await page.goto("#/simulate?condition=normal");
+  await page.getByRole("button", { name: "Skip to results" }).click();
+  const ledger = page.getByRole("region", { name: "Normal week, first come, first served" });
+  await expect(ledger).toContainText("None of them differs from its invoice.");
+  await expectNoSidewaysScroll(page);
+});
+
+test.describe("when the database file does not arrive", () => {
+  test.use({ allowedErrors: [/Failed to load resource/] });
+
+  test("the page says so, and trying again works", async ({ page, context }) => {
+    await context.route("**/*.wasm", (route) => route.abort());
+    await page.goto("#/simulate");
+    await page.getByRole("button", { name: "Skip to results" }).click();
+    const alert = page.getByRole("alert").first();
+    await expect(alert).toContainText("We could not count");
+    await expectAccessible(page);
+    await context.unroute("**/*.wasm");
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("178 of 300 orders");
+  });
+});
+
+test("a slow connection shows a waiting line, not an empty page", async ({ page, context }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  await context.route("**/*.wasm", async (route) => {
+    await held;
+    await route.continue();
+  });
+  await page.goto("#/simulate");
+  await page.getByRole("button", { name: "Skip to results" }).click();
+  await expect(page.getByText("Counting the week...")).toBeVisible();
+  release();
+  await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("178 of 300 orders");
+});

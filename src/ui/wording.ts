@@ -1,0 +1,82 @@
+import type { Condition } from "../data/generate";
+import type { Policy } from "../engine/types";
+import type { KpiRow, TierRow } from "../reporting/reports";
+import { cartons, number, percent, rupiah } from "./format";
+
+export const POLICY_RULE: Record<Policy, string> = {
+  fcfs: "The earliest order goes first.",
+  key: "Key customers, then Standard, then Small.",
+  proportional: "Everyone gets a share of what they asked for.",
+  margin: "The carton that earns the most goes first.",
+};
+
+export const CONDITION_NAME: Record<Condition, string> = {
+  peak: "Peak season",
+  shortage: "Stock shortage",
+  normal: "Normal week",
+};
+
+export const CONDITION_RULE: Record<Condition, string> = {
+  peak: "Too little stock and too few pickers.",
+  shortage: "Too little stock, enough pickers.",
+  normal: "Enough of both.",
+};
+
+const best = <T>(items: T[], value: (item: T) => number): T | null => {
+  const top = Math.max(...items.map(value));
+  const winners = items.filter((item) => value(item) === top);
+  return winners.length === 1 ? winners[0]! : null;
+};
+
+/** One stamp per policy, for the one thing it does more than the others. Ties earn no stamp. */
+export function comparisonStamps(kpis: KpiRow[], tiers: TierRow[]): Partial<Record<Policy, string>> {
+  const stamps: Partial<Record<Policy, string>> = {};
+  const mostOnTime = best(kpis, (k) => k.otifOrders);
+  if (mostOnTime) stamps[mostOnTime.policy] = "Most on time";
+  const worstTier = best(tiers, (t) => -t.fillRate);
+  if (worstTier) stamps[worstTier.policy] ??= `${worstTier.tier} shops lose`;
+  const bestMargin = best(kpis, (k) => k.grossMargin);
+  if (bestMargin) stamps[bestMargin.policy] ??= "Best margin";
+  return stamps;
+}
+
+/** The main finding in plain words, written from the results. Every clause is only there if it is true. */
+export function takeaway(kpis: KpiRow[], tiers: TierRow[]): string[] {
+  const sentences: string[] = [];
+  const shipped = new Set(kpis.map((k) => k.shippedCartons));
+  sentences.push(
+    shipped.size === 1
+      ? `All four ship the same ${cartons(kpis[0]!.shippedCartons)}.`
+      : `They ship between ${number(Math.min(...shipped))} and ${cartons(Math.max(...shipped))}.`,
+  );
+
+  const richest = best(kpis, (k) => k.grossMargin);
+  const punctual = best(kpis, (k) => k.otifOrders);
+  if (richest && punctual && richest !== punctual) {
+    const extra = rupiah(richest.grossMargin - punctual.grossMargin);
+    const late = punctual.otifOrders - richest.otifOrders;
+    sentences.push(
+      `“${richest.policyName}” earns ${extra} more than “${punctual.policyName}”, and leaves ${number(late)} more orders late or incomplete.`,
+    );
+  }
+
+  const worst = best(tiers, (t) => -t.fillRate);
+  if (worst) {
+    const name = kpis.find((k) => k.policy === worst.policy)!.policyName;
+    const favoured = tiers.filter((t) => t.policy === worst.policy).reduce((a, b) => (b.fillRate > a.fillRate ? b : a));
+    sentences.push(
+      `“${name}” delivers ${percent(favoured.fillRate)} of what ${favoured.tier} customers ordered, and ${percent(worst.fillRate)} of what ${worst.tier} ones did.`,
+    );
+  }
+  return sentences;
+}
+
+/** The one stamp on the week's ledger page. */
+export function weekVerdict(kpi: KpiRow, tiers: TierRow[]): string {
+  const late = kpi.orders - kpi.otifOrders;
+  if (late === 0) return "Everyone served on time";
+  const worst = tiers.reduce((a, b) => (b.fillRate < a.fillRate ? b : a));
+  if (worst.fillRate < 0.5) return `${worst.tier} shops got ${percent(worst.fillRate)}`;
+  return `${number(late)} ${late === 1 ? "order" : "orders"} late or short`;
+}
+
