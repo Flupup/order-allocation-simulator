@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { binPoint } from "../../engine/routing";
 import { cartons, number } from "../format";
 import type { Frame } from "../timeline";
@@ -24,7 +25,7 @@ export function Scene({ frame, description }: { frame: Frame; description: strin
       <Floor />
       <Walls />
       <Window timeOfDay={pose.timeOfDay} />
-      <Calendar day={plan.day} />
+      <Calendar day={plan.day} tornPage={pose.tornPage} />
       <Chalkboard frame={frame} />
       {frame.step === "pick" && plan.tour && <RouteOnFloor stops={plan.tour.optimisedStops} />}
       <PickerIn slot="back" pose={pose} />
@@ -41,11 +42,11 @@ export function Scene({ frame, description }: { frame: Frame; description: strin
       {pose.shops.map((shop, i) => (
         <Shopkeeper key={shop.shop.customerId} pose={shop} look={i} />
       ))}
-      {pose.supplierTruck !== null && <Truck along={pose.supplierTruck} supplier />}
-      {pose.deliveryTruck !== null && <Truck along={pose.deliveryTruck} />}
       {pose.flying.map(({ a, b, z }, i) => (
         <Box key={i} a={a} b={b} z={z} size={[0.8, 0.8, 0.7]} faces={CARTONS[i % 3]!} />
       ))}
+      {pose.supplierTruck !== null && <Truck along={pose.supplierTruck} supplier />}
+      {pose.deliveryTruck !== null && <Truck along={pose.deliveryTruck} />}
       <Lamp />
     </svg>
   );
@@ -61,8 +62,8 @@ function slotOf({ a, b }: { a: number; b: number }): "back" | "front" | number {
 function PickerIn({ slot, pose: { picker } }: { slot: "back" | "front" | number; pose: Pose }) {
   if (slotOf(picker) !== slot) return null;
   return (
-    <g transform={translate(picker.a, picker.b, picker.hop)}>
-      <Person clothes={COBALT.left} headwear="cap" holding={picker.carrying} />
+    <g transform={`${translate(picker.a, picker.b, picker.hop)} scale(${picker.facing} 1)`}>
+      <Person clothes={COBALT.left} headwear="cap" holding={picker.carrying} stride={picker.stride} />
     </g>
   );
 }
@@ -152,24 +153,40 @@ function Window({ timeOfDay }: { timeOfDay: number }) {
   );
 }
 
-function Calendar({ day }: { day: number }) {
+function Calendar({ day, tornPage }: { day: number; tornPage: number | null }) {
   return (
     <g transform={onRightWall(1.1, 4.7)} stroke={INK} strokeWidth="1.4">
       <path d="M2 3h36v46H2z" fill="#EFE7D6" />
+      <CalendarPage day={day} />
+      {tornPage !== null && (
+        <g
+          transform={`translate(${tornPage * 14} ${tornPage ** 2 * 96}) rotate(${tornPage * 38} 18 0)`}
+          opacity={Math.min(1, 4 * (1 - tornPage))}
+        >
+          <CalendarPage day={day - 1} />
+        </g>
+      )}
+      <path d="M9 -3v6M27 -3v6" strokeWidth="2.4" strokeLinecap="round" />
+    </g>
+  );
+}
+
+function CalendarPage({ day }: { day: number }) {
+  return (
+    <>
       <path d="M0 0h36v46H0z" fill="#FFFDF6" />
       <path d="M0 0h36v13H0z" fill="#B65B6B" />
-      <path d="M9 -3v6M27 -3v6" strokeWidth="2.4" strokeLinecap="round" />
       <text x="18" y="10.6" textAnchor="middle" className="scene-calendar-head">
         DAY
       </text>
       <text x="18" y="40" textAnchor="middle" className="scene-calendar-day">
         {day}
       </text>
-    </g>
+    </>
   );
 }
 
-function Chalkboard({ frame: { stock, plan, totals, step, progress } }: { frame: Frame }) {
+function Chalkboard({ frame: { stock, plan, pickedToday, step, progress } }: { frame: Frame }) {
   const onRacks = Object.values(stock).reduce((sum, quantity) => sum + quantity, 0);
   const isClosing = step === "note" && progress > 0.4;
   return (
@@ -180,13 +197,13 @@ function Chalkboard({ frame: { stock, plan, totals, step, progress } }: { frame:
         On racks {number(onRacks)}
       </text>
       <text x="10" y="44" className="scene-chalk">
-        {isClosing ? `Still owed ${number(plan.owedAfter)}` : `Picked ${number(totals.picked)}`}
+        {isClosing ? `Still owed ${number(plan.owedAfter)}` : `Picked today ${number(pickedToday)}`}
       </text>
     </g>
   );
 }
 
-function Lamp() {
+const Lamp = memo(function Lamp() {
   return (
     <g stroke={INK} strokeWidth="1.6" transform={`translate(${iso(11, 8, 7.4).replace(",", " ")})`}>
       <path d="M0 -200V0" />
@@ -194,7 +211,7 @@ function Lamp() {
       <path d="M-24 12Q0 -22 24 12Z" fill={COBALT.left} />
     </g>
   );
-}
+});
 
 /** Says in words what the picture shows, for screen readers and for the line under the scene. */
 export function describeFrame({ plan, step }: Frame): string {

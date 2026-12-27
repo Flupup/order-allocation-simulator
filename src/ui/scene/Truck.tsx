@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { INK } from "./colours";
 import { isoX, isoY, translate } from "./iso";
 import shapes from "./truck.json";
@@ -33,7 +34,7 @@ export function Truck({ along, supplier = false }: { along: number; supplier?: b
   );
 }
 
-function TruckBody({ supplier }: { supplier: boolean }) {
+const TruckBody = memo(function TruckBody({ supplier }: { supplier: boolean }) {
   return (shapes as Shape[]).map((shape, i) => {
     const colour = (value: string | undefined) => (supplier && value ? (SUPPLIER_COLOURS[value] ?? value) : value);
     const common = {
@@ -50,4 +51,4 @@ function TruckBody({ supplier }: { supplier: boolean }) {
       <ellipse key={i} cx={shape.cx} cy={shape.cy} rx={shape.rx ?? shape.r} ry={shape.ry ?? shape.r} {...common} stroke={INK} />
     );
   });
-}
+});

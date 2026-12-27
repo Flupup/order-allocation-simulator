@@ -51,7 +51,21 @@ const BinBoxes = memo(function BinBoxes({ aisle, bay, shelf, boxes }: { aisle: n
 
 const BAY_NUMBERS = Array.from({ length: BAYS }, (_, i) => BAYS - i);
 
-export function Rack({ aisle, stock, catIn }: { aisle: number; stock: StockByBin; catIn: string | null }) {
+interface RackProps {
+  aisle: number;
+  stock: StockByBin;
+  catIn: string | null;
+}
+
+/** A rack is only drawn again when a carton appears or disappears, not on every frame. */
+const looksTheSame = (before: RackProps, after: RackProps) =>
+  before.catIn === after.catIn &&
+  BAY_NUMBERS.every((bay) => {
+    const code = binCode({ aisle: after.aisle, bay });
+    return boxesFor(before.stock[code] ?? 0) === boxesFor(after.stock[code] ?? 0);
+  });
+
+export const Rack = memo(function Rack({ aisle, stock, catIn }: RackProps) {
   const a = rackA(aisle);
   const front = RACK.firstBay + BAYS * RACK.bay;
   return (
@@ -88,7 +102,7 @@ export function Rack({ aisle, stock, catIn }: { aisle: number; stock: StockByBin
       </g>
     </g>
   );
-}
+}, looksTheSame);
 
 export const AISLES_BACK_TO_FRONT = Array.from({ length: AISLES }, (_, i) => AISLES - i);
 

@@ -520,9 +520,12 @@ nav [aria-current] {
 }
 .scene {
   width: 100%;
+  /* The whole scene, its caption and the buttons fit on one laptop screen. */
+  max-height: max(24rem, 100svh - 11.5rem);
 }
 .simulate > h1 {
-  margin-bottom: -1.1rem;
+  font-size: clamp(2.75rem, 5vw, 4.25rem);
+  margin-bottom: -2.9rem;
   position: relative;
 }
 .scene-aisle,
@@ -566,6 +569,22 @@ nav [aria-current] {
   flex-wrap: wrap;
   gap: 0.6rem;
   margin: 0.5rem 0 0.75rem;
+}
+.controls .speed {
+  margin: 0;
+  gap: 0;
+}
+.controls .speed span {
+  min-height: 2.75rem;
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+}
+.speed label + label span {
+  border-left: 0;
+}
+.speed:disabled span {
+  border-style: dashed;
 }
 .clipboard {
   grid-column: 2;
@@ -687,9 +706,22 @@ nav [aria-current] {
   align-items: center;
   min-height: 3rem;
 }
-.ledger,
+/* Once the week runs, the note lies on top of the clipboard, so the stamp comes down in plain sight. */
+.simulate:has(.stage.started) .delivery-note {
+  grid-row: 1 / span 2;
+  margin-top: 1rem;
+}
+.simulate:has(.stage.started) .clipboard {
+  grid-row: 3 / span 2;
+  margin-top: 3rem;
+}
+.ledger-spot,
 .ledger-closed {
   grid-column: 1 / -1;
+}
+.ledger-spot {
+  outline: none;
+  scroll-margin-top: 0;
 }
 .ledger-closed {
   border-top: 2px dashed var(--plum);
@@ -1304,7 +1336,7 @@ select optgroup {
     order: 3;
     margin-top: 3rem;
   }
-  .ledger,
+  .ledger-spot,
   .ledger-closed {
     order: 4;
   }
@@ -1386,6 +1418,7 @@ select optgroup {
     margin-inline: var(--edge);
   }
   .scene {
+    max-height: none;
     width: 114%;
     max-width: none;
     margin-left: -6%;
@@ -1406,5 +1439,18 @@ select optgroup {
   .scene-hand,
   .scene-label {
     font-size: 19px;
+  }
+}
+
+/* The stamp comes down hard. Nothing else on the pages moves by itself. */
+@media (prefers-reduced-motion: no-preference) {
+  .delivery-note .stamp {
+    animation: stamped 0.22s cubic-bezier(0.3, 0, 0.9, 0.5);
+  }
+  @keyframes stamped {
+    from {
+      scale: 1.9;
+      opacity: 0;
+    }
   }
 }

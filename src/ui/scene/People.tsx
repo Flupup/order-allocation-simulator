@@ -15,14 +15,16 @@ interface PersonProps {
   mood?: Mood | null;
   /** Cartons held in front, stacked upwards. */
   holding?: number;
+  /** From -1 to 1: which foot is off the ground. */
+  stride?: number;
 }
 
 /** Small round people, drawn from the feet up. The face looks to the right. */
-export function Person({ clothes, headwear, mood, holding = 0 }: PersonProps) {
+export function Person({ clothes, headwear, mood, holding = 0, stride = 0 }: PersonProps) {
   return (
     <g stroke={INK} strokeWidth="1.4" strokeLinejoin="round" strokeLinecap="round">
       <ellipse cx="0" cy="1" rx="12" ry="4.5" fill={INK} fillOpacity=".18" stroke="none" />
-      <path d="M-5 -4v5M5 -4v5" strokeWidth="3.4" />
+      <path d={`M-5 -4v${5 - Math.max(0, stride) * 4}M5 -4v${5 + Math.min(0, stride) * 4}`} strokeWidth="3.4" />
       <path d="M-11 -5C-13 -20 -8 -27 0 -27S13 -20 11 -5C6 -2 -6 -2 -11 -5Z" fill={clothes} />
       <circle cx="0" cy="-33" r="10.5" fill={SKIN} />
       {headwear === "hair" && <path d="M-10.5 -34C-10 -46 10 -47 10.5 -34C5 -39 -4 -40 -10.5 -34Z" fill={INK} />}

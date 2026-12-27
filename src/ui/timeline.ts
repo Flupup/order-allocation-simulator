@@ -173,6 +173,7 @@ export interface Frame {
   progress: number;
   /** Cartons in each bin at this moment. */
   stock: StockByBin;
+  pickedToday: number;
   /** Everything that has happened since the start of day 1. */
   totals: Totals;
 }
@@ -213,6 +214,7 @@ export function frameAt({ days, duration }: Timeline, time: number): Frame {
     step: step.kind,
     progress,
     stock,
+    pickedToday: Math.round(plan.picked * picked),
     totals: {
       received: soFar((d) => d.received, received),
       picked: soFar((d) => d.picked, picked),

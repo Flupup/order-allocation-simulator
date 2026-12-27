@@ -9,7 +9,9 @@ export interface Pose {
   timeOfDay: number;
   supplierTruck: number | null;
   deliveryTruck: number | null;
-  picker: { a: number; b: number; hop: number; carrying: number; walking: boolean };
+  picker: { a: number; b: number; hop: number; carrying: number; stride: number; facing: 1 | -1 };
+  /** Yesterday's calendar page on its way to the floor, from 0 to 1. */
+  tornPage: number | null;
   shops: ShopPose[];
   /** Cartons moving through the air between truck, floor and pallet. */
   flying: { a: number; b: number; z: number }[];
@@ -28,8 +30,11 @@ export interface ShopPose {
 }
 
 const PALLET = { a: 11.9, b: 10.6 };
-const TRUCK_DOOR = { a: 15.4, b: 7.4 };
+/** On the side that faces the dock, so the truck hides cartons that are inside. */
+const TRUCK_DOOR = { a: 15.2, b: 6.4 };
 const PALLET_STACK = 4;
+const PAGE_FALL_MS = 900;
+const STEPS_PER_METRE = 0.35;
 const ROAD_IN = -15;
 const ROAD_OUT = 17;
 
@@ -58,6 +63,7 @@ export function poseOf({ plan, step, progress }: Frame): Pose {
     deliveryTruck: deliveryTruck(step, progress, plan.shipped > 0),
     picker: picker(plan.tour?.optimisedStops ?? [], step, progress),
     shops: plan.shops.flatMap((shop, i) => shopPose(shop, i, step, progress)),
+    tornPage: plan.day > 1 && now - dayStart < PAGE_FALL_MS ? (now - dayStart) / PAGE_FALL_MS : null,
     flying: flying(step, progress),
     onPallet:
       step === "pick"
@@ -85,11 +91,16 @@ function picker(stops: string[], step: StepKind, progress: number): Pose["picker
   const walk = walkPath(stops.map((code) => binPoint(parseBin(code))));
   const walking = step === "pick" && stops.length > 0;
   const metres = walking ? walk.length * progress : 0;
+  const here = floorPosition(pointAlong(walk, metres));
+  const ahead = floorPosition(pointAlong(walk, Math.min(walk.length, metres + 0.5)));
+  const stride = walking ? Math.sin(metres * STEPS_PER_METRE * 2 * Math.PI) : 0;
   return {
-    ...floorPosition(pointAlong(walk, metres)),
-    hop: walking ? hopping(progress, 14) * 0.12 : 0,
+    ...here,
+    hop: Math.abs(stride) * 0.1,
     carrying: walking ? walk.stopAt.filter((at) => at <= metres).length : 0,
-    walking,
+    stride,
+    // Screen left is towards lower a and higher b.
+    facing: ahead.a - here.a < ahead.b - here.b ? -1 : 1,
   };
 }
 
