@@ -29,6 +29,7 @@ test("Overview compares four policies without starting a simulation", async ({ p
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Who gets the stock when there isn’t enough?");
   for (const policy of ["fcfs", "key", "proportional", "margin"]) await expect(page.locator(`[data-policy=${policy}]`)).toBeVisible();
   await expect(page.locator("[data-policy=key]")).toContainText("19.2%");
+  await expect(page.getByText("Picking is the limit.")).toContainText("In a stock shortage, stock is the limit. In a normal week, neither is.");
   await expect(page.getByText("Simulated data.")).toBeVisible();
   expect(workers).toBe(0);
   await page.getByRole("link", { name: "Play the week" }).click();

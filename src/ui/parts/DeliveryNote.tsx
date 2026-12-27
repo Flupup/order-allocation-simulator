@@ -8,6 +8,17 @@ const LINES = 6;
 const linesWritten = ({ step, progress }: Frame) =>
   step === "note" ? Math.min(LINES, Math.max(0, Math.floor((progress - 0.1) / 0.12 + 1))) : 0;
 
+/** The day in one stamp, once the note is complete. */
+const DayStamp = ({ plan }: { plan: DayPlan }) => <Stamp>{plan.owedAfter > 0 ? `${number(plan.owedAfter)} short` : "All sent"}</Stamp>;
+
+/** On small screens the note lies below the scene, so its stamp is also put on the picture. The caption says the same in words. */
+export const StampOnScene = ({ frame }: { frame: Frame }) =>
+  linesWritten(frame) === LINES && (
+    <div className="scene-stamp" aria-hidden="true">
+      <DayStamp plan={frame.plan} />
+    </div>
+  );
+
 export const DeliveryNote = ({ frame }: { frame: Frame }) => <Note plan={frame.plan} written={linesWritten(frame)} />;
 
 const Note = memo(function Note({ plan, written }: { plan: DayPlan; written: number }) {
@@ -52,7 +63,7 @@ const Note = memo(function Note({ plan, written }: { plan: DayPlan; written: num
       </table>
       <footer>
         <span>All quantities in cartons</span>
-        {written === LINES && <Stamp>{plan.owedAfter > 0 ? `${number(plan.owedAfter)} short` : "All sent"}</Stamp>}
+        {written === LINES && <DayStamp plan={plan} />}
       </footer>
     </section>
   );

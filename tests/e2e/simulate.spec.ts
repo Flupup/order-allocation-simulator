@@ -90,3 +90,22 @@ test("a slow connection shows a waiting line, not an empty page", async ({ page,
   release();
   await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("178 of 300 orders");
 });
+
+test("on small screens the day's result and stamp are in view together with the scene", async ({ page }) => {
+  await page.goto("#/simulate?policy=key");
+  for (let day = 1; day <= 3; day++) await page.getByRole("button", { name: "Next day" }).click();
+  const onScene = page.locator(".scene-stamp");
+  if (page.viewportSize()!.width > 900) {
+    // Here the whole delivery note lies next to the scene.
+    await expect(onScene).toBeHidden();
+    await expect(page.locator(".delivery-note .stamp")).toBeInViewport();
+    return;
+  }
+  await page.locator(".scene").scrollIntoViewIfNeeded();
+  await expect(onScene).toHaveText("6,645 short");
+  await expect(onScene).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".caption")).toBeInViewport({ ratio: 1 });
+  await expect(page.locator(".caption")).toContainText("3,928 cartons sent. 6,645 cartons still owed.");
+  await page.getByRole("button", { name: "Start over" }).click();
+  await expect(onScene).toBeHidden();
+});

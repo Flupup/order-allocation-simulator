@@ -1,6 +1,9 @@
+import type { OverviewData } from "../../reporting/overview";
+import overview from "../overview.generated.json";
 import { ProcessDiagram } from "../parts/ProcessDiagram";
 import { DOCUMENTS } from "./documents";
 import { hrefFor } from "../route";
+import { CONDITION_NAME, limitExplained } from "../wording";
 
 const MAPPING: [string, string][] = [
   ["Sales order", "SD sales order"],
@@ -74,6 +77,18 @@ export default function Method() {
           <li>Picking capacity is a fixed number of cartons per day. Time spent walking does not reduce it.</li>
           <li>Tax, returns, transport and more than one warehouse are not modelled.</li>
         </ul>
+      </section>
+
+      <section className="limits">
+        <h2>What stops more from leaving</h2>
+        <dl>
+          {(overview as OverviewData).limits.map((limit) => (
+            <div key={limit.condition}>
+              <dt>{CONDITION_NAME[limit.condition]}</dt>
+              <dd>{limitExplained(limit)}</dd>
+            </div>
+          ))}
+        </dl>
       </section>
 
       <section className="sap">

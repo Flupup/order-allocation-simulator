@@ -6,7 +6,7 @@ All data is simulated. The main dataset has 300 orders from 30 fictional custome
 
 <!-- findings:start -->
 
-**1. No policy ships more than another.** All four end with a fill rate of 80.0%. In this dataset the pickers set that limit: they work at full capacity every day, and 2,600 cartons that were allocated are still in the racks at the end. The capacity is an assumption of the peak season condition. The policy only decides who gets the cartons that leave.
+**1. No policy ships more than another.** All four end with a fill rate of 80.0%. In this dataset picking sets that limit: the warehouse picks its full 3,928 cartons on each of the 6 days, 23,568 in total, and 2,600 cartons that were allocated are still in the racks at the end. The capacity is an assumption of the peak season condition. The policy only decides who gets the cartons that leave.
 
 **2. The extra margin costs punctuality.** "Highest margin first" earns Rp 787.4 m gross margin, against Rp 737.7 m for "First come, first served". It delivers 28.7% of orders on time and in full, against 59.3%.
 
@@ -17,6 +17,68 @@ All data is simulated. The main dataset has 300 orders from 30 fictional custome
 **5. The policy changes how far pickers walk.** The shortest possible routes add up to 21.8 km under "Highest margin first" and 16.5 km under "First come, first served". Ranking by margin splits orders over more days, so pickers go back for the same order more often. Compared with walking in order line sequence, the shortest route saves 23.2% under "First come, first served" and 10.8% under "Highest margin first".
 
 <!-- findings:end -->
+
+## What limits total shipments
+
+A policy decides who gets the cartons. It does not decide how many leave. To find what does, each condition was run again with 10% more stock, with 10% more picking capacity, and with both.
+
+<!-- limits:start -->
+
+- **Peak season.** Picking is the limit. The pickers can take 3,928 cartons a day, 23,568 in 6 days, and exactly that many ship. A test run with 10% more stock ships nothing extra. With 10% more picking capacity it ships 2,352 cartons more.
+- **Stock shortage.** Stock is the limit. All 24,143 cartons in stock ship, and 29,467 were ordered. A test run with 10% more picking capacity ships nothing extra. With 10% more stock it ships 2,194 cartons more.
+- **Normal week.** Neither is a limit. All 29,467 cartons ordered are shipped.
+
+| Cartons | Peak season | Stock shortage | Normal week |
+| --- | --- | --- | --- |
+| Ordered | 29,467 | 29,467 | 29,467 |
+| In stock over the week | 26,469 | 24,143 | 36,461 |
+| Picking capacity over the week | 3,928 x 6 = 23,568 | 5,402 x 6 = 32,412 | 6,384 x 6 = 38,304 |
+| Shipped, under every policy | 23,568 | 24,143 | 29,467 |
+| Extra with 10% more stock only | 0 | 2,194 | 0 |
+| Extra with 10% more picking capacity only | 2,352 | 0 | 0 |
+| Extra with 10% more of both | 2,352 | 2,194 | 0 |
+| **Limit** | **picking** | **stock** | **neither** |
+
+The same test on the 20 other seeds. A seed counts only if the statement holds under all four policies.
+
+| Condition | Picking only | Stock only | Both | Neither | 10% more stock alone ships nothing extra | 10% more picking capacity alone ships more |
+| --- | --- | --- | --- | --- | --- | --- |
+| Peak season | 19 of 20 | 1 of 20 | 0 of 20 | 0 of 20 | 19 of 20 | 19 of 20 |
+| Stock shortage | 0 of 20 | 20 of 20 | 0 of 20 | 0 of 20 | 0 of 20 | 0 of 20 |
+| Normal week | 0 of 20 | 0 of 20 | 0 of 20 | 20 of 20 | 20 of 20 | 0 of 20 |
+
+So picking is the usual limit of peak season, but not a certain one: it is the only limit in 19 of 20 seeds. When stock happens to be scarcer, more pickers do not help.
+
+<!-- limits:end -->
+
+## What if there were a little more in peak season?
+
+The same peak season orders, with more stock, more picking capacity, or both. The extra stock is spread over all batches.
+
+<!-- what-if:start -->
+
+| Peak season | Measure | First come, first served | Key customers first | Proportional | Highest margin first |
+| --- | --- | --- | --- | --- | --- |
+| As it is | Cartons shipped | 23,568 | 23,568 | 23,568 | 23,568 |
+|  | On time, in full | 59.3% | 31.0% | 53.7% | 28.7% |
+|  | Gross margin | Rp 737.7 m | Rp 707.1 m | Rp 738.4 m | Rp 787.4 m |
+| 10% more stock only | Cartons shipped | 23,568 | 23,568 | 23,568 | 23,568 |
+|  | On time, in full | 59.7% | 33.0% | 58.7% | 30.3% |
+|  | Gross margin | Rp 730.6 m | Rp 702.4 m | Rp 731.2 m | Rp 810.1 m |
+| 10% more picking only | Cartons shipped | 25,920 | 25,920 | 25,920 | 25,920 |
+|  | On time, in full | 68.0% | 37.7% | 59.3% | 34.3% |
+|  | Gross margin | Rp 802.4 m | Rp 796.8 m | Rp 802.3 m | Rp 813.4 m |
+| 10% more of both | Cartons shipped | 25,920 | 25,920 | 25,920 | 25,920 |
+|  | On time, in full | 71.0% | 38.3% | 67.0% | 37.7% |
+|  | Gross margin | Rp 810.1 m | Rp 791.7 m | Rp 808.5 m | Rp 841.6 m |
+
+- **More stock alone does not ship more.** The total stays at 23,568 cartons, and the reserved cartons left in the racks grow from 2,600 to 3,882. It only changes which cartons are picked. The margin even falls slightly under "First come, first served", "Key customers first" and "Proportional".
+- **More picking capacity alone does.** Every policy ships 2,352 more cartons, delivers 17 to 26 more orders on time and in full, and earns Rp 26.0 m to Rp 89.7 m more.
+- **Both together ship no more than picking capacity alone.** The extra stock changes the mix: compared with more picking capacity alone, on time and in full moves by +2 to +23 orders and the margin by -Rp 5.1 m to +Rp 28.3 m, depending on the policy.
+
+The cost of extra stock or extra pickers is not in these figures, so they do not say which one pays for itself.
+
+<!-- what-if:end -->
 
 ## Is this just one lucky dataset?
 
@@ -107,6 +169,23 @@ One statement is weaker than it looks in the main dataset: "Key customers first"
 | Walking distance saved | 22.9% | 22.8% | 22.9% | 22.5% |
 
 <!-- demo:end -->
+
+## Walking distance saved in peak season
+
+The shortest route compared with walking in order line sequence. This is the short version of the range table below.
+
+<!-- walking:start -->
+
+| Peak season, 20 seeds | Median saved | Range |
+| --- | --- | --- |
+| First come, first served | 20.4% | 18.5% to 21.8% |
+| Key customers first | 20.0% | 18.7% to 22.2% |
+| Proportional | 20.5% | 18.7% to 22.4% |
+| Highest margin first | 9.4% | 7.7% to 13.0% |
+
+<!-- walking:end -->
+
+"First come, first served" is the reference policy, so its median is the figure to quote. "Highest margin first" saves much less, because it splits orders into many small rounds that leave little to optimise.
 
 ## Range over 20 datasets
 

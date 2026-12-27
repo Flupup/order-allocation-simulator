@@ -8,6 +8,8 @@ import { simulateCondition, type ConditionResult } from "../reporting/run";
 /** Simulation and SQLite run here, so the page stays responsive. */
 export type Request = { id: number; condition: Condition } & (
   | { kind: "simulate" }
+  /** Opens the database ahead of the first report. */
+  | { kind: "open" }
   | { kind: "report"; name: ReportName; params?: Record<string, string> }
 );
 export type Response = { id: number; value: unknown } | { id: number; error: string };
@@ -48,6 +50,7 @@ async function database(condition: Condition): Promise<Database> {
 async function answer(request: Request): Promise<unknown> {
   if (request.kind === "simulate") return simulated(request.condition);
   const db = await database(request.condition);
+  if (request.kind === "open") return true;
   const params = Object.fromEntries(Object.entries(request.params ?? {}).map(([name, value]) => [`$${name}`, value]));
   return runReport(db, REPORTS[request.name] as Report<unknown>, params);
 }

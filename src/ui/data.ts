@@ -2,6 +2,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import type { Condition } from "../data/generate";
 import type { ReportName, RowOf } from "../reporting/reports";
 import type { ConditionResult } from "../reporting/run";
+import type { Route } from "./route";
 import type { Request, Response } from "./worker";
 
 type Waiting = { resolve: (value: unknown) => void; reject: (error: Error) => void };
@@ -26,6 +27,12 @@ function ask(question: Question): Promise<unknown> {
   answer.catch(() => answers.delete(key));
   worker.postMessage({ id, ...question });
   return answer;
+}
+
+/** Fetches the figures while the page itself is still on its way, instead of after it. */
+export function prepare({ path, condition }: Route) {
+  if (path === "warehouse" || path === "trace") void ask({ kind: "open", condition });
+  if (path === "simulate" || path === "warehouse" || path === "trace") void ask({ kind: "simulate", condition });
 }
 
 function startWorker(): Worker {

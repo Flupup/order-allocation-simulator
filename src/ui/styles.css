@@ -531,6 +531,12 @@ nav [aria-current] {
   margin-bottom: -2.9rem;
   position: relative;
 }
+.picture {
+  position: relative;
+}
+.scene-stamp {
+  display: none;
+}
 .scene-aisle,
 .scene-label {
   font-weight: 700;
@@ -1179,6 +1185,11 @@ select optgroup {
 .method .left-out {
   grid-column: 1 / 8;
 }
+.method .limits dl {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 2.5rem;
+}
 /* An empty carton for everything that is not in the box. */
 .method .left-out li {
   border: 0;
@@ -1329,6 +1340,13 @@ select optgroup {
   .stage {
     order: 1;
   }
+  /* The corner in front of the building is empty. */
+  .scene-stamp {
+    display: block;
+    position: absolute;
+    left: var(--edge);
+    bottom: 0.4rem;
+  }
   .delivery-note {
     order: 2;
   }
@@ -1348,6 +1366,9 @@ select optgroup {
   }
   .method > :nth-child(n) {
     grid-column: 1 / -1;
+  }
+  .method .limits dl {
+    grid-template-columns: minmax(0, 1fr);
   }
   .papers {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -1415,7 +1436,7 @@ select optgroup {
     margin-inline: calc(-1 * var(--edge));
     overflow: hidden;
   }
-  .stage > :not(.scene) {
+  .stage > :not(.picture) {
     margin-inline: var(--edge);
   }
   .scene {
@@ -1479,7 +1500,7 @@ select optgroup {
 
 /* The stamp comes down hard. Nothing else on the pages moves by itself. */
 @media (prefers-reduced-motion: no-preference) {
-  .delivery-note .stamp {
+  :is(.delivery-note, .scene-stamp) .stamp {
     animation: stamped 0.22s cubic-bezier(0.3, 0, 0.9, 0.5);
   }
   @keyframes stamped {

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from "react";
 import type { ConditionResult } from "../../reporting/run";
 import { useSimulation } from "../data";
 import { Clipboard } from "../parts/Choices";
-import { DeliveryNote } from "../parts/DeliveryNote";
+import { DeliveryNote, StampOnScene } from "../parts/DeliveryNote";
 import { Ledger } from "../parts/Ledger";
 import { Show, Simulated } from "../parts/Paper";
 import type { Speed } from "../player";
@@ -83,7 +83,10 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
   return (
     <>
       <div className={time > 0 || playing ? "stage started" : "stage"}>
-        <Scene frame={frame} description={description} />
+        <div className="picture">
+          <Scene frame={frame} description={description} />
+          <StampOnScene frame={frame} />
+        </div>
         <p className="caption" role="status">
           {description}
         </p>

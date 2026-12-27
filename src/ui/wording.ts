@@ -1,5 +1,6 @@
 import type { Condition } from "../data/generate";
 import type { Policy } from "../engine/types";
+import type { WeekLimit } from "../reporting/limits";
 import type { KpiRow, TierRow } from "../reporting/reports";
 import { cartons, number, percent, rupiah } from "./format";
 
@@ -69,6 +70,40 @@ export function takeaway(kpis: KpiRow[], tiers: TierRow[]): string[] {
     );
   }
   return sentences;
+}
+
+/** Which constraint sets the total, and the test runs that show it. */
+export function limitExplained({ limit, ...week }: WeekLimit): string {
+  const most = week.capacityPerDay * week.days;
+  const pickers = `The pickers can take ${number(week.capacityPerDay)} cartons a day, ${number(most)} in ${week.days} days`;
+  const more = `${week.extraPercent}% more`;
+  switch (limit) {
+    case "picking":
+      return (
+        `Picking is the limit. ${pickers}, ${week.shipped === most ? "and exactly that many ship" : `and ${number(week.shipped)} ship`}. ` +
+        `A test run with ${more} stock ships nothing extra. With ${more} picking capacity it ships ${cartons(week.extraWithPicking)} more.`
+      );
+    case "stock":
+      return (
+        `Stock is the limit. ${week.shipped === week.stock ? `All ${cartons(week.stock)} in stock ship` : `${cartons(week.shipped)} ship out of ${number(week.stock)} in stock`}, ` +
+        `and ${number(week.ordered)} were ordered. A test run with ${more} picking capacity ships nothing extra. With ${more} stock it ships ${cartons(week.extraWithStock)} more.`
+      );
+    case "both":
+      return (
+        `Stock and picking are both a limit. A test run ships ${cartons(week.extraWithStock)} more with ${more} stock, ` +
+        `${number(week.extraWithPicking)} more with ${more} picking capacity, and ${number(week.extraWithBoth)} more with both.`
+      );
+    case "neither":
+      return week.shipped === week.ordered
+        ? `Neither is a limit. All ${cartons(week.ordered)} ordered are shipped.`
+        : `${cartons(week.shipped)} ship. ${more} of stock, picking capacity or both does not change that.`;
+  }
+}
+
+/** The same in a few words, for a week that is not the subject of the page. */
+export function limitInShort({ condition, limit }: WeekLimit): string {
+  const what = { stock: "stock is the limit", picking: "picking is the limit", both: "both are a limit", neither: "neither is" }[limit];
+  return `In a ${CONDITION_NAME[condition].toLowerCase()}, ${what}.`;
 }
 
 /** The one stamp on the week's ledger page. */

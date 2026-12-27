@@ -211,5 +211,46 @@
       "reservedCartonDays": 2314,
       "averagePickingDelay": 0.6367638965327462
     }
+  ],
+  "limits": [
+    {
+      "condition": "peak",
+      "limit": "picking",
+      "shipped": 23568,
+      "extraWithStock": 0,
+      "extraWithPicking": 2352,
+      "extraWithBoth": 2352,
+      "ordered": 29467,
+      "stock": 26469,
+      "capacityPerDay": 3928,
+      "days": 6,
+      "extraPercent": 10
+    },
+    {
+      "condition": "shortage",
+      "limit": "stock",
+      "shipped": 24143,
+      "extraWithStock": 2194,
+      "extraWithPicking": 0,
+      "extraWithBoth": 2194,
+      "ordered": 29467,
+      "stock": 24143,
+      "capacityPerDay": 5402,
+      "days": 6,
+      "extraPercent": 10
+    },
+    {
+      "condition": "normal",
+      "limit": "neither",
+      "shipped": 29467,
+      "extraWithStock": 0,
+      "extraWithPicking": 0,
+      "extraWithBoth": 0,
+      "ordered": 29467,
+      "stock": 36461,
+      "capacityPerDay": 6384,
+      "days": 6,
+      "extraPercent": 10
+    }
   ]
 }

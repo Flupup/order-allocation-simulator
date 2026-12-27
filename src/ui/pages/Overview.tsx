@@ -8,12 +8,13 @@ import { ScarcityShelf } from "../parts/ScarcityShelf";
 import { TradeOff } from "../parts/TradeOff";
 import { hrefFor } from "../route";
 import { Person } from "../scene/People";
-import { POLICY_RULE, comparisonStamps, takeaway } from "../wording";
+import { POLICY_RULE, comparisonStamps, limitExplained, limitInShort, takeaway } from "../wording";
 
 const overview = data as OverviewData;
 
 export default function Overview() {
-  const { kpis, tiers } = overview;
+  const { kpis, tiers, limits } = overview;
+  const thisWeek = limits.find((l) => l.condition === "peak")!;
   const stamps = comparisonStamps(kpis, tiers);
   const [sameTotal, ...costs] = takeaway(kpis, tiers);
   const keyFirst = tiers.filter((t) => t.policy === "key");
@@ -54,6 +55,9 @@ export default function Overview() {
           {costs.map((sentence) => (
             <p key={sentence}>{sentence}</p>
           ))}
+          <p>
+            {limitExplained(thisWeek)} {limits.filter((l) => l !== thisWeek).map(limitInShort).join(" ")}
+          </p>
           <p>
             <a className="button" href={hrefFor("simulate")}>
               Play the week
