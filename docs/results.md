@@ -53,7 +53,7 @@ So picking is the usual limit of peak season, but not a certain one: it is the o
 
 ## What if there were a little more in peak season?
 
-The same peak season orders, with more stock, more picking capacity, or both. The extra stock is spread over all batches.
+The peak season of the main dataset, with more stock, more picking capacity, or both. The extra stock is spread over all batches.
 
 <!-- what-if:start -->
 
@@ -72,9 +72,11 @@ The same peak season orders, with more stock, more picking capacity, or both. Th
 |  | On time, in full | 71.0% | 38.3% | 67.0% | 37.7% |
 |  | Gross margin | Rp 810.1 m | Rp 791.7 m | Rp 808.5 m | Rp 841.6 m |
 
-- **More stock alone does not ship more.** The total stays at 23,568 cartons, and the reserved cartons left in the racks grow from 2,600 to 3,882. It only changes which cartons are picked. The margin even falls slightly under "First come, first served", "Key customers first" and "Proportional".
+- **More stock alone does not ship more.** The total stays at 23,568 cartons, and the reserved cartons left in the racks grow from 2,600 to 3,882. What changes is which cartons are picked. 1 to 15 more orders arrive on time and in full, because more orders have all their cartons reserved in time. The margin falls slightly under "First come, first served", "Key customers first" and "Proportional", where the cartons that are picked earn less on average.
 - **More picking capacity alone does.** Every policy ships 2,352 more cartons, delivers 17 to 26 more orders on time and in full, and earns Rp 26.0 m to Rp 89.7 m more.
 - **Both together ship no more than picking capacity alone.** The extra stock changes the mix: compared with more picking capacity alone, on time and in full moves by +2 to +23 orders and the margin by -Rp 5.1 m to +Rp 28.3 m, depending on the policy.
+
+More picking capacity improves all three measures under every policy in 19 of the 20 other seeds.
 
 The cost of extra stock or extra pickers is not in these figures, so they do not say which one pays for itself.
 
@@ -82,27 +84,27 @@ The cost of extra stock or extra pickers is not in these figures, so they do not
 
 ## Is this just one lucky dataset?
 
-The same simulation was run on 20 further datasets, seeds 1 to 20. This table counts how often each statement holds in peak season.
+The same simulation was run on 20 further datasets, seeds 1 to 20. This table counts how often each statement holds.
 
 <!-- consistency:start -->
 
-| Peak season | Seeds |
-| --- | --- |
-| Total fill rate is the same under all four policies | 20 of 20 |
-| First come, first served has the most orders on time, in full | 20 of 20 |
-| Key customers first has the fewest orders on time, in full | 13 of 20 |
-| Highest margin first has the fewest orders on time, in full | 7 of 20 |
-| Highest margin first has the highest gross margin | 20 of 20 |
-| Key customers first has the lowest gross margin | 20 of 20 |
-| Key customers first gives Key customers their highest fill rate | 20 of 20 |
-| Key customers first gives Small customers their lowest fill rate | 20 of 20 |
-| Highest margin first gives Key customers their lowest fill rate | 20 of 20 |
-| Highest margin first needs the most walking | 20 of 20 |
-| Highest margin first saves the smallest share of walking | 20 of 20 |
+| Statement | Peak season | Stock shortage |
+| --- | --- | --- |
+| Total fill rate is the same under all four policies | 20 of 20 | 20 of 20 |
+| First come, first served has the most orders on time, in full | 20 of 20 | 15 of 20 |
+| Key customers first has the fewest orders on time, in full | 13 of 20 | 7 of 20 |
+| Highest margin first has the fewest orders on time, in full | 7 of 20 | 0 of 20 |
+| Highest margin first has the highest gross margin | 20 of 20 | 20 of 20 |
+| Key customers first has the lowest gross margin | 20 of 20 | 20 of 20 |
+| Key customers first gives Key customers their highest fill rate | 20 of 20 | 20 of 20 |
+| Key customers first gives Small customers their lowest fill rate | 20 of 20 | 20 of 20 |
+| Highest margin first gives Key customers their lowest fill rate | 20 of 20 | 20 of 20 |
+| Highest margin first needs the most walking | 20 of 20 | 2 of 20 |
+| Highest margin first saves the smallest share of walking | 20 of 20 | 18 of 20 |
 
 <!-- consistency:end -->
 
-Only the statements that hold in all 20 seeds are general patterns of this model. Which policy has the fewest orders on time and in full is not one of them: it is either "Key customers first" or "Highest margin first", and in the main dataset it is "Highest margin first".
+Only the statements that hold in all 20 seeds are general patterns of peak season in this model. In a stock shortage some of them are weaker, as the last column shows. Which policy has the fewest orders on time and in full is not one of them: it is either "Key customers first" or "Highest margin first", and in the main dataset it is "Highest margin first".
 
 ## Results for the main dataset
 
@@ -187,7 +189,7 @@ The shortest route compared with walking in order line sequence. This is the sho
 
 <!-- walking:end -->
 
-"First come, first served" is the reference policy, so its median is the figure to quote. "Highest margin first" saves much less, because it splits orders into many small rounds that leave little to optimise.
+"First come, first served" is the reference policy. "Highest margin first" saves much less, because it splits orders into many small rounds that leave little to optimise.
 
 ## Range over 20 datasets
 

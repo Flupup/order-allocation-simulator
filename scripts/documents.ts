@@ -1,12 +1,12 @@
 // Writes the figures in README.md and docs/uat-scenarios.md. The expected results are typed in by hand, the actual ones come from a run.
 import initSqlJs from "sql.js";
-import { DEMO_SEED } from "../src/data/generate";
+import { DEMO_SEED, generateScenario } from "../src/data/generate";
 import { GOLDEN } from "../src/data/golden";
 import { calculateKpis, type Kpis } from "../src/engine/kpis";
 import { simulate } from "../src/engine/simulate";
 import { POLICIES, type Policy } from "../src/engine/types";
 import { POLICY_NAMES } from "../src/reporting/database";
-import { weekLimit } from "../src/reporting/limits";
+import { testLimit, weekLimit } from "../src/reporting/limits";
 import { REPORTS, runReport } from "../src/reporting/reports";
 import { runCondition } from "../src/reporting/run";
 import { limitExplained } from "../src/ui/wording";
@@ -18,11 +18,25 @@ const rp = (value: number) => `Rp ${count(value)}`;
 
 // UAT, business rules. The expected texts are the hand calculations. Never adjust them to fit the simulator.
 
-type Scenario = keyof typeof GOLDEN;
+/** The five golden scenarios, plus one for decision D3: a later and more important order cannot take reserved stock. */
+const SCENARIOS = {
+  ...GOLDEN,
+  D3: {
+    ...GOLDEN.S4,
+    batches: [{ ...GOLDEN.S4.batches[0]!, quantity: 40 }],
+    orders: [
+      { ...GOLDEN.S4.orders[0]!, requestedDay: 2, lines: [{ lineNo: 1, productId: "P1", quantity: 30 }] },
+      { ...GOLDEN.S4.orders[2]!, orderDay: 2, requestedDay: 3, lines: [{ lineNo: 1, productId: "P1", quantity: 20 }] },
+    ],
+    capacityPerDay: 10,
+    days: 3,
+  },
+};
+type Scenario = keyof typeof SCENARIOS;
 
 function run(id: Scenario, policy: Policy) {
-  const result = simulate(GOLDEN[id], policy);
-  return { result, kpis: calculateKpis(GOLDEN[id], result) };
+  const result = simulate(SCENARIOS[id], policy);
+  return { result, kpis: calculateKpis(SCENARIOS[id], result) };
 }
 type Run = ReturnType<typeof run>;
 
@@ -66,7 +80,7 @@ const RULES: { requirement: string; scenario: Scenario; policies: Policy[]; step
       `${r.result.shipments.map((s, i) => `${cartonsOf(s)}${i === 0 ? " cartons" : ""} on day ${s.day} for ${rp(r.result.invoices.find((x) => x.shipmentId === s.id)!.amount)}`).join(", ")}, ${onTime(r)}`,
   },
   {
-    requirement: "BR-08, BR-10, BR-11",
+    requirement: "BR-10, BR-11",
     scenario: "S4",
     policies: ["fcfs", "proportional", "margin"],
     steps: "Enough stock, 70 cartons picked per day. A (Small), B (Standard) and C (Key) order 40 each",
@@ -74,7 +88,7 @@ const RULES: { requirement: string; scenario: Scenario; policies: Policy[]; step
     actual: (r) => `Day 1: ${perOrder(r, 1)}. Day 2: ${perOrder(r, 2)}. ${onTime(r)}`,
   },
   {
-    requirement: "BR-08, BR-10, BR-11",
+    requirement: "BR-10, BR-11",
     scenario: "S4",
     policies: ["key"],
     steps: "The same",
@@ -91,6 +105,18 @@ const RULES: { requirement: string; scenario: Scenario; policies: Policy[]; step
       const [first, second] = result.picks.filter((p) => p.lineNo === 1);
       const bin = (batchId: string) => /\/(\d+)-(\d+)\//.exec(batchId)!.slice(1).map((n) => n.padStart(2, "0")).join("-");
       return `${first!.quantity} cartons from A${bin(first!.batchId)}, then ${second!.quantity} from A${bin(second!.batchId)}. Walk ${kpis.baselineDistance} m in list order, ${kpis.optimisedDistance} m by the shortest route`;
+    },
+  },
+  {
+    requirement: "BR-08, BR-11",
+    scenario: "D3",
+    policies: ["key"],
+    steps: "40 cartons in stock, 10 picked per day. A (Small) orders 30 on day 1, C (Key) orders 20 on day 2",
+    expected: "Reserved: A 30 on day 1, C 10 on day 2, nothing taken back. Picked: A 10 on day 1, C 10 on day 2, A 10 on day 3",
+    actual: ({ result }) => {
+      const steps = (items: { day: number; orderId: string; quantity: number }[]) => items.map((i) => `${i.orderId} ${i.quantity} on day ${i.day}`).join(", ");
+      const takenBack = result.allocations.some((a) => a.quantity < 0);
+      return `Reserved: ${steps(result.allocations)}, ${takenBack ? "some" : "nothing"} taken back. Picked: ${steps(result.picks)}`;
     },
   },
 ];
@@ -127,7 +153,7 @@ const dataset = [
   [id(3), "BR-17", "Run the normal week under all four policies", "Every order arrives on time and in full", `${normal[0]!.otifOrders} of ${normal[0]!.orders} orders under every policy`, "Automated"],
   [id(4), "BR-23", "Calculate every measure of peak season in TypeScript and in SQL", "Both agree exactly, for every policy", `${measures.length} measures for each of ${fromSql.length} policies are equal`, "Automated"],
 ];
-if (golden.length + dataset.length !== 13) throw new Error("The tests in docs/uat-scenarios.md are numbered from UAT-14");
+if (golden.length + dataset.length !== 14) throw new Error("The tests in docs/uat-scenarios.md are numbered from UAT-15");
 
 writeBlocks("docs/uat-scenarios.md", {
   golden: [table(["Test", "Requirement", "Steps", "Policy", "Expected result", "Actual result", "Status"], golden)],
@@ -141,10 +167,14 @@ const facts: [string, (rows: Row[]) => boolean][] = [
   ["first come has the most orders on time", (rows) => isTop(rows, "fcfs", (r) => r.otif)],
   ["highest margin first earns the most", (rows) => isTop(rows, "margin", (r) => r.grossMargin)],
   ["key customers first is worst for Small customers", (rows) => isTop(rows, "key", (r) => -tier("Small")(r).fillRate)],
+  ["key customers first is best for Key customers", (rows) => isTop(rows, "key", (r) => tier("Key")(r).fillRate)],
   ["all policies ship the same", (rows) => new Set(rows.map((r) => r.shippedCartons)).size === 1],
 ];
 for (const [fact, holds] of facts) if (![peak, ...runs].every(holds)) throw new Error(`Not true in every seed: ${fact}`);
 
+const limits = SEEDS.map((seed) => POLICIES.map((policy) => testLimit(generateScenario("peak", seed), policy).limit));
+const pickingOnly = limits.filter((four) => four.every((limit) => limit === "picking")).length;
+if (limits.flat().some((limit) => limit !== "picking" && limit !== "stock")) throw new Error("Some seeds have another limit than picking or stock");
 const saved = runs.map((rows) => of(rows, "fcfs").distanceSaved);
 const margin = of(peak, "margin");
 const first = of(peak, "fcfs");
@@ -164,11 +194,11 @@ writeBlocks("README.md", {
       ).map(([name, value]) => [name, ...peak.map(value)]),
     ),
     [
-      `- "First come, first served" delivers the most orders on time. "Highest margin first" earns ${millions(margin.grossMargin - first.grossMargin).replace(/ m$/, " million")} more and leaves ${first.otifOrders - margin.otifOrders} more orders late or incomplete.`,
+      `- "First come, first served" delivers the most orders on time. "Highest margin first" earns ${rp(margin.grossMargin - first.grossMargin)} more and leaves ${first.otifOrders - margin.otifOrders} more orders late or incomplete.`,
       `- "Key customers first" gives Key customers ${percent(tier("Key")(key).fillRate)} of their order, and Small customers ${percent(tier("Small")(key).fillRate)}.`,
       `- ${limitExplained(weekLimit("peak"))}`,
       `- The shortest picking route saves ${percent(median(saved))} of the walking distance under "First come, first served" (median of ${SEEDS.length} datasets, range ${percent(Math.min(...saved))} to ${percent(Math.max(...saved))}).`,
     ].join("\n"),
-    `The first two patterns also hold in all ${SEEDS.length} further datasets, with other amounts. The bottleneck does not: see the results.`,
+    `The first two patterns also hold in all ${SEEDS.length} further datasets, with other amounts. Picking is the only limit in ${pickingOnly} of the ${SEEDS.length}: in the rest, stock is.`,
   ],
 });

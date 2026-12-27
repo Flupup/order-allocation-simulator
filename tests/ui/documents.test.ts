@@ -58,9 +58,10 @@ describe("the documents hold together", () => {
     for (const name of named) expect(tests).toContain(`test("${name}"`);
   });
 
-  it("uat-scenarios.md covers every requirement", () => {
+  it("uat-scenarios.md has an automated scenario for every requirement", () => {
+    const automated = read("docs/uat-scenarios.md").split("\n").filter((line) => /\| Automated \|/.test(line));
     const covered = new Set<number>();
-    for (const [, from, to] of read("docs/uat-scenarios.md").matchAll(/BR-(\d+)(?: to BR-(\d+))?/g)) {
+    for (const [, from, to] of automated.join("\n").matchAll(/BR-(\d+)(?: to BR-(\d+))?/g)) {
       for (let n = Number(from); n <= Number(to ?? from); n++) covered.add(n);
     }
     const required = [...read("docs/business-requirements.md").matchAll(/^\| BR-(\d+) /gm)].map((m) => Number(m[1]));

@@ -16,5 +16,5 @@ This project is not built on SAP and does not connect to it. Its steps are mappe
 ## Where the comparison ends
 
 - In an ERP system, an availability check can count on stock that has not arrived yet. The simulator only gives out stock that is in the warehouse.
-- The four policies are fixed rankings. An ERP system lets a company combine and maintain such rules itself.
+- The four policies are fixed rules. An ERP system lets a company combine and maintain such rules itself.
 - The simulator plans one round per order. A real warehouse often groups the tasks of several orders.

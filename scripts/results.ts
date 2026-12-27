@@ -39,7 +39,7 @@ function table(cell: (measure: (typeof MEASURES)[number], policy: Policy) => str
   return [header, header.map(() => "---"), ...rows].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
 }
 
-/** Statements about peak season, counted over the 20 seeds. */
+/** Statements that are counted over the 20 seeds. */
 const CLAIMS: [string, (rows: Row[]) => boolean][] = [
   ["Total fill rate is the same under all four policies", (rows) => new Set(rows.map((r) => r.shippedCartons)).size === 1],
   ["First come, first served has the most orders on time, in full", (rows) => isTop(rows, "fcfs", (r) => r.otif)],
@@ -56,16 +56,11 @@ const CLAIMS: [string, (rows: Row[]) => boolean][] = [
 
 const demo: string[] = [];
 const range: string[] = [];
-const consistency: string[] = [];
 for (const condition of ORDERED_CONDITIONS) {
   const own = kpis(condition, DEMO_SEED);
   demo.push(`### ${CONDITION_NAMES[condition]}`, table((m, p) => m.format(m.value(own.find((r) => r.policy === p)!))));
 
   const runs = SEEDS.map((seed) => kpis(condition, seed));
-  if (condition === "peak") {
-    const counted = CLAIMS.map(([claim, holds]) => `| ${claim} | ${runs.filter(holds).length} of ${runs.length} |`);
-    consistency.push(["| Peak season | Seeds |", "| --- | --- |", ...counted].join("\n"));
-  }
   range.push(
     `### ${CONDITION_NAMES[condition]}, 20 seeds`,
     table((m, p) => {
@@ -76,6 +71,16 @@ for (const condition of ORDERED_CONDITIONS) {
 }
 
 const PEAK = generateScenario("peak");
+const holdsIn = (condition: Condition, holds: (rows: Row[]) => boolean) =>
+  `${SEEDS.filter((seed) => holds(kpis(condition, seed))).length} of ${SEEDS.length}`;
+const consistency = [
+  [
+    "| Statement | Peak season | Stock shortage |",
+    "| --- | --- | --- |",
+    ...CLAIMS.map(([claim, holds]) => `| ${claim} | ${holdsIn("peak", holds)} | ${holdsIn("shortage", holds)} |`),
+  ].join("\n"),
+];
+
 const TIER_OF = new Map(PEAK.customers.map((c) => [c.id, c.tier]));
 
 function findings(rows: Row[]): string {
@@ -155,6 +160,14 @@ function limits(): string[] {
   ];
 }
 
+/** More picking capacity alone improves shipments, punctuality and margin under every policy. */
+function pickingHelps(seed: number): boolean {
+  const before = kpis("peak", seed);
+  const after = kpisOf(withMore(generateScenario("peak", seed), { picking: true }));
+  const better = (value: (r: Row) => number) => POLICIES.every((p) => value(of(after, p)) > value(of(before, p)));
+  return better((r) => r.shippedCartons) && better((r) => r.otifOrders) && better((r) => r.grossMargin);
+}
+
 /** Peak season again with a little more stock, a little more picking capacity, and both. */
 function whatIf(): string[] {
   const scenario = generateScenario("peak");
@@ -183,6 +196,7 @@ function whatIf(): string[] {
   const facts = {
     "more stock alone ships nothing extra": all((p) => of(stock, p).shippedCartons === of(asItIs, p).shippedCartons),
     "the extra stock stays in the racks": all((p) => of(stock, p).waitingForPicking > of(asItIs, p).waitingForPicking),
+    "more stock alone gets more orders out complete and on time": all((p) => of(stock, p).otifOrders > of(asItIs, p).otifOrders),
     "more stock alone lowers the margin of some policies": gain(stock, asItIs, (r) => r.grossMargin).some((g) => g < 0),
     "more picking helps every policy on every measure": all(
       (p) =>
@@ -199,10 +213,11 @@ function whatIf(): string[] {
   return [
     table,
     [
-      `- **More stock alone does not ship more.** The total stays at ${count(of(asItIs, "fcfs").shippedCartons)} cartons, and the reserved cartons left in the racks grow from ${count(of(asItIs, "fcfs").waitingForPicking)} to ${count(of(stock, "fcfs").waitingForPicking)}. It only changes which cartons are picked. The margin even falls slightly under ${listed(fewerMargin)}.`,
+      `- **More stock alone does not ship more.** The total stays at ${count(of(asItIs, "fcfs").shippedCartons)} cartons, and the reserved cartons left in the racks grow from ${count(of(asItIs, "fcfs").waitingForPicking)} to ${count(of(stock, "fcfs").waitingForPicking)}. What changes is which cartons are picked. ${range(gain(stock, asItIs, (r) => r.otifOrders), count)} more orders arrive on time and in full, because more orders have all their cartons reserved in time. The margin falls slightly under ${listed(fewerMargin)}, where the cartons that are picked earn less on average.`,
       `- **More picking capacity alone does.** Every policy ships ${count(of(picking, "fcfs").shippedCartons - of(asItIs, "fcfs").shippedCartons)} more cartons, delivers ${range(gain(picking, asItIs, (r) => r.otifOrders), count)} more orders on time and in full, and earns ${range(gain(picking, asItIs, (r) => r.grossMargin), millions)} more.`,
       `- **Both together ship no more than picking capacity alone.** The extra stock changes the mix: compared with more picking capacity alone, on time and in full moves by ${range(gain(both, picking, (r) => r.otifOrders), signed)} orders and the margin by ${range(gain(both, picking, (r) => r.grossMargin), (v) => (v < 0 ? "-" : "+") + millions(Math.abs(v)))}, depending on the policy.`,
     ].join("\n"),
+    `More picking capacity improves all three measures under every policy in ${SEEDS.filter(pickingHelps).length} of the ${SEEDS.length} other seeds.`,
     "The cost of extra stock or extra pickers is not in these figures, so they do not say which one pays for itself.",
   ];
 }

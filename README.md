@@ -19,12 +19,12 @@ A fictional food and beverage distributor faces the demand spike before Eid. Thi
 | Small customers received | 81.6% | 19.2% | 82.7% | 88.5% |
 | Worst-served customer received | 46.2% | 0.0% | 52.4% | 63.6% |
 
-- "First come, first served" delivers the most orders on time. "Highest margin first" earns Rp 49.6 million more and leaves 92 more orders late or incomplete.
+- "First come, first served" delivers the most orders on time. "Highest margin first" earns Rp 49,647,330 more and leaves 92 more orders late or incomplete.
 - "Key customers first" gives Key customers 90.2% of their order, and Small customers 19.2%.
 - Picking is the limit. The pickers can take 3,928 cartons a day, 23,568 in 6 days, and exactly that many ship. A test run with 10% more stock ships nothing extra. With 10% more picking capacity it ships 2,352 cartons more.
 - The shortest picking route saves 20.4% of the walking distance under "First come, first served" (median of 20 datasets, range 18.5% to 21.8%).
 
-The first two patterns also hold in all 20 further datasets, with other amounts. The bottleneck does not: see the results.
+The first two patterns also hold in all 20 further datasets, with other amounts. Picking is the only limit in 19 of the 20: in the rest, stock is.
 
 <!-- finding:end -->
 

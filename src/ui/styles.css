@@ -1340,7 +1340,7 @@ select optgroup {
   .stage {
     order: 1;
   }
-  /* The corner in front of the building is empty. */
+  /* In front of the building, where nothing is drawn that the stamp could hide. */
   .scene-stamp {
     display: block;
     position: absolute;

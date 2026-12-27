@@ -17,7 +17,7 @@ const open = async (hash, viewport) => {
   return page;
 };
 
-const overview = await open("#/", { width: 1280, height: 1180 });
+const overview = await open("#/", { width: 1280, height: 1260 });
 await overview.locator(".pinned").waitFor();
 await overview.screenshot({ path: `${FOLDER}/overview.png` });
 
