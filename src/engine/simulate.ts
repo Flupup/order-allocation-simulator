@@ -35,6 +35,7 @@ export function simulate(scenario: Scenario, policy: Policy): SimulationResult {
   validateScenario(scenario);
 
   const lines = priceLines(scenario);
+  const priceOf = new Map(lines.map((l) => [lineKey(l), l.netUnitPrice]));
   const states: LineState[] = lines.map((line) => ({ line, allocated: 0, picked: 0 }));
   const pickQueue = [...states].sort((a, b) => RANKING[policy](a.line, b.line));
   const shelves = stockByProduct(scenario);
@@ -44,11 +45,11 @@ export function simulate(scenario: Scenario, policy: Policy): SimulationResult {
 
   for (let day = 1; day <= scenario.days; day++) {
     result.allocations.push(...allocateDay(day, policy, states, shelves));
-    const picks = pickDay(day, scenario.capacityPerDay, pickQueue, shelves);
+    const picksOf = Map.groupBy(pickDay(day, scenario.capacityPerDay, pickQueue, shelves), (pick) => pick.orderId);
 
     for (const order of orders) {
-      const orderPicks = picks.filter((pick) => pick.orderId === order.id);
-      if (orderPicks.length === 0) continue;
+      const orderPicks = picksOf.get(order.id);
+      if (!orderPicks) continue;
       orderPicks.sort((a, b) => a.lineNo - b.lineNo);
 
       const { tours, tourOfBin } = planTours(day, order.id, orderPicks);
@@ -58,7 +59,7 @@ export function simulate(scenario: Scenario, policy: Policy): SimulationResult {
       }
       const shipment = ship(day, order, orderPicks);
       result.shipments.push(shipment);
-      result.invoices.push(invoice(shipment, lines));
+      result.invoices.push(invoice(shipment, priceOf));
     }
   }
   return result;
@@ -102,6 +103,8 @@ function stockByProduct({ products, batches }: Scenario): Map<string, BatchState
     ]),
   );
 }
+
+const lineKey = ({ orderId, lineNo }: { orderId: string; lineNo: number }) => `${orderId}#${lineNo}`;
 
 const compareText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
 
@@ -190,9 +193,9 @@ function ship(day: number, order: Order, picks: UntouredPick[]): Shipment {
   };
 }
 
-function invoice(shipment: Shipment, pricedLines: PricedLine[]): Invoice {
+function invoice(shipment: Shipment, priceOf: Map<string, number>): Invoice {
   const lines: InvoiceLine[] = shipment.lines.map(({ lineNo, quantity }) => {
-    const { netUnitPrice } = pricedLines.find((l) => l.orderId === shipment.orderId && l.lineNo === lineNo)!;
+    const netUnitPrice = priceOf.get(lineKey({ orderId: shipment.orderId, lineNo }))!;
     return { lineNo, quantity, netUnitPrice, amount: netUnitPrice * quantity };
   });
   return {
