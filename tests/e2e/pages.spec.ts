@@ -15,6 +15,10 @@ for (const { name, hash, ready } of PAGES) {
   test(`${name} opens, fits the screen and is accessible`, async ({ page }) => {
     await page.goto(hash);
     await expect(page.getByText(ready).first()).toBeVisible();
+    // Opened directly, and again after a reload, as from a shared link.
+    await page.evaluate(() => document.fonts.ready);
+    await page.reload();
+    await expect(page.getByText(ready).first()).toBeVisible();
     await expect(page.getByRole("heading", { level: 1 })).toHaveCount(1);
     await expect(page.getByRole("main")).toHaveCount(1);
     await expectNoSidewaysScroll(page);
@@ -47,11 +51,18 @@ test("the first screen of the overview has the main finding and the way into the
 test("on the margin chart every label lies next to its own point and touches nothing else", async ({ page }) => {
   await page.goto("");
   const points = await page.locator(".graph-paper .point:visible").evaluateAll((groups) =>
-    groups.map((g) => ({
-      name: g.querySelector("text")!.textContent,
-      mark: g.querySelector(".carton-full")!.getBoundingClientRect().toJSON() as DOMRect,
-      label: g.querySelector("text")!.getBoundingClientRect().toJSON() as DOMRect,
-    })),
+    groups.map((g) => {
+      // The square as drawn, with its outline. Browsers disagree on how much room a sharp corner takes.
+      const square = g.querySelector<SVGPathElement>(".carton-full")!;
+      const { x, y, width, height } = square.getBBox();
+      const { a: scale, e: left, f: top } = square.getScreenCTM()!;
+      const line = parseFloat(getComputedStyle(square).strokeWidth);
+      return {
+        name: g.querySelector("text")!.textContent,
+        mark: new DOMRect(left + (x - line / 2) * scale, top + (y - line / 2) * scale, (width + line) * scale, (height + line) * scale).toJSON() as DOMRect,
+        label: g.querySelector("text")!.getBoundingClientRect().toJSON() as DOMRect,
+      };
+    }),
   );
   expect(points).toHaveLength(4);
   const gap = (a: DOMRect, b: DOMRect) =>
@@ -86,10 +97,13 @@ test("every page with results says that its data is simulated", async ({ page })
   }
 });
 
-test("the skip link jumps over the menu", async ({ page }) => {
+test("the skip link jumps over the menu", async ({ page, browserName }) => {
   await page.goto("");
-  await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Skip to the content" })).toBeFocused();
+  const skip = page.getByRole("link", { name: "Skip to the content" });
+  // Safari passes over links with Tab, unless its owner chose otherwise. There, only the jump is tested.
+  if (browserName === "webkit") await skip.focus();
+  else await page.keyboard.press("Tab");
+  await expect(skip).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.locator("#content")).toBeFocused();
 });
@@ -160,4 +174,23 @@ test("Method opens the project's documents", async ({ page }) => {
   await page.goto("#/method");
   await page.getByRole("link", { name: "Business decisions" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/decisions/i);
+});
+
+test.describe("content security policy", () => {
+  test.use({ allowedErrors: [/Content[ -]Security[ -]Policy|evil\.example/i] });
+  test("the page runs no foreign script and asks no other server", async ({ page }) => {
+    await page.goto("");
+    await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
+    const got = await page.evaluate(async () => {
+      const script = document.createElement("script");
+      script.textContent = "document.title = 'taken over'";
+      document.body.append(script);
+      const blocked = new Promise<string>((resolve) => addEventListener("securitypolicyviolation", (e) => e.effectiveDirective === "connect-src" && resolve(e.blockedURI)));
+      const answer = await fetch("https://evil.example/").then(() => "answered", () => "refused");
+      return { title: document.title, answer, blocked: await blocked };
+    });
+    expect(got.title).not.toBe("taken over");
+    expect(got.answer).toBe("refused");
+    expect(got.blocked).toContain("evil.example");
+  });
 });

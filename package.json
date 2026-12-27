@@ -16,6 +16,7 @@
     "lint": "eslint .",
     "test": "vitest run",
     "test:e2e": "playwright test",
+    "test:other-browsers": "node scripts/other-browsers.mjs",
     "mutation": "node scripts/mutation-check.mjs",
     "results": "node scripts/run-ts.mjs scripts/results.ts",
     "results:check": "node scripts/run-ts.mjs scripts/results.ts --check",

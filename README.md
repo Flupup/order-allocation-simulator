@@ -62,7 +62,7 @@ npm install
 npm run dev
 ```
 
-`npm run verify` runs the type check, lint, all tests, the document checks and the production build. The browser tests use an installed Microsoft Edge. Set `BROWSER_CHANNEL` to use another Chromium browser.
+`npm run verify` runs the type check, lint, all tests, the document checks and the production build. The browser tests use an installed Microsoft Edge. Set `BROWSER_CHANNEL` to use another Chromium browser. `npm run test:other-browsers` downloads Firefox and WebKit, the engine of Safari, and runs the same tests there.
 
 The app is static: React, TypeScript and SQLite in the browser (sql.js). There is no server, login or tracking.
 
@@ -81,3 +81,8 @@ The app is static: React, TypeScript and SQLite in the browser (sql.js). There i
 - [UAT scenarios](docs/uat-scenarios.md)
 - [Process mapping](docs/process-mapping.md)
 - [Results](docs/results.md)
+
+## Licences of the parts it uses
+
+- Fonts: Barlow Condensed and Kalam, SIL Open Font License 1.1, in [public/font-licences.txt](public/font-licences.txt).
+- Libraries: React and sql.js, MIT licence. The build adds their texts to the site as `library-licences.txt`.

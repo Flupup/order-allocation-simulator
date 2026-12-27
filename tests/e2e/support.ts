@@ -5,7 +5,7 @@ import { expect, test as base, type Page } from "@playwright/test";
 export const test = base.extend<{ allowedErrors: RegExp[]; watched: void }>({
   allowedErrors: [[], { option: true }],
   watched: [
-    async ({ page, allowedErrors, baseURL }, use) => {
+    async ({ page, allowedErrors, baseURL, browserName }, use) => {
       const problems: string[] = [];
       page.on("console", (m) => {
         if (["error", "warning"].includes(m.type())) problems.push(`${m.text()} ${m.location().url}`);
@@ -15,7 +15,9 @@ export const test = base.extend<{ allowedErrors: RegExp[]; watched: void }>({
         if (!r.url().startsWith(new URL(baseURL!).origin) && !/^(data|blob):/.test(r.url())) problems.push(`outside request: ${r.url()}`);
       });
       await use();
-      expect(problems.filter((p) => !allowedErrors.some((a) => a.test(p)))).toEqual([]);
+      // WebKit says this about fonts that it does use, straight from its cache.
+      const allowed = browserName === "webkit" ? [...allowedErrors, /woff2 was preloaded using link preload but not used/] : allowedErrors;
+      expect(problems.filter((p) => !allowed.some((a) => a.test(p)))).toEqual([]);
     },
     { auto: true },
   ],
