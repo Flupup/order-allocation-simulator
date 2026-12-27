@@ -91,16 +91,18 @@ The same simulation was run on 20 further datasets, seeds 1 to 20. This table co
 | Total fill rate is the same under all four policies | 20 of 20 |
 | First come, first served has the most orders on time, in full | 20 of 20 |
 | Key customers first has the fewest orders on time, in full | 13 of 20 |
+| Highest margin first has the fewest orders on time, in full | 7 of 20 |
 | Highest margin first has the highest gross margin | 20 of 20 |
 | Key customers first has the lowest gross margin | 20 of 20 |
 | Key customers first gives Key customers their highest fill rate | 20 of 20 |
 | Key customers first gives Small customers their lowest fill rate | 20 of 20 |
 | Highest margin first gives Key customers their lowest fill rate | 20 of 20 |
 | Highest margin first needs the most walking | 20 of 20 |
+| Highest margin first saves the smallest share of walking | 20 of 20 |
 
 <!-- consistency:end -->
 
-One statement is weaker than it looks in the main dataset: "Key customers first" does not always have the fewest orders on time and in full. In the other seeds, that place goes to "Highest margin first".
+Only the statements that hold in all 20 seeds are general patterns of this model. Which policy has the fewest orders on time and in full is not one of them: it is either "Key customers first" or "Highest margin first", and in the main dataset it is "Highest margin first".
 
 ## Results for the main dataset
 

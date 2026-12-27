@@ -47,6 +47,15 @@ test("the menu reaches every page and carries the chosen week along", async ({ p
   await expect(page.getByRole("radio", { name: /Highest margin first/ })).toBeChecked();
 });
 
+test("every page with results says that its data is simulated", async ({ page }) => {
+  for (const hash of ["#/", "#/simulate", "#/warehouse", "#/trace", "#/documents/results"]) {
+    await page.goto(hash);
+    await expect(page.getByText(/simulated data|data is simulated/i).first()).toBeVisible();
+  }
+  await page.goto("#/method");
+  await expect(page.getByText("All data is generated.")).toBeVisible();
+});
+
 test("the skip link jumps over the menu", async ({ page }) => {
   await page.goto("");
   await page.keyboard.press("Tab");

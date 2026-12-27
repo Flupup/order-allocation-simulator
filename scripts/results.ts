@@ -1,16 +1,12 @@
 // Runs every condition and policy for the demo seed and for 20 further seeds, and writes the tables in docs/results.md.
-import { readFileSync, writeFileSync } from "node:fs";
 import { CONDITIONS, DEMO_SEED, generateScenario, type Condition } from "../src/data/generate";
-import { calculateKpis, calculateTierKpis, type Kpis, type TierKpis } from "../src/engine/kpis";
 import { VOLUME_THRESHOLD } from "../src/engine/pricing";
-import { simulate } from "../src/engine/simulate";
-import { POLICIES, type Policy, type Scenario } from "../src/engine/types";
+import { POLICIES, type Policy } from "../src/engine/types";
 import { POLICY_NAMES } from "../src/reporting/database";
 import { EXTRA_PERCENT, testLimit, weekLimits, withMore, type LimitTest } from "../src/reporting/limits";
 import { limitExplained } from "../src/ui/wording";
+import { SEEDS, count, isTop, kpis, kpisOf, listed, median, millions, nights, of, percent, signed, tier, writeBlocks, type Row } from "./shared";
 
-const FILE = "docs/results.md";
-const SEEDS = Array.from({ length: 20 }, (_, i) => i + 1);
 const CONDITION_NAMES: Record<Condition, string> = {
   peak: "Peak season",
   shortage: "Stock shortage",
@@ -19,31 +15,6 @@ const CONDITION_NAMES: Record<Condition, string> = {
 const ORDERED_CONDITIONS = Object.keys(CONDITION_NAMES) as Condition[];
 if (ORDERED_CONDITIONS.length !== CONDITIONS.length) throw new Error("A condition is missing");
 
-// The TypeScript KPIs are used here because they are quicker. tests/sql proves that the SQL ones are identical.
-type Row = Kpis & { policy: Policy; tiers: TierKpis[] };
-
-const known = new Map<string, Row[]>();
-function kpis(condition: Condition, seed: number): Row[] {
-  const key = `${condition} ${seed}`;
-  if (!known.has(key)) known.set(key, kpisOf(generateScenario(condition, seed)));
-  return known.get(key)!;
-}
-
-function kpisOf(scenario: Scenario): Row[] {
-  return POLICIES.map((policy) => {
-    const result = simulate(scenario, policy);
-    return { policy, ...calculateKpis(scenario, result), tiers: calculateTierKpis(scenario, result) };
-  });
-}
-
-const percent = (value: number) => `${(100 * value).toFixed(1)}%`;
-const count = (value: number) => Math.round(value).toLocaleString("en-US");
-const millions = (value: number) => `Rp ${(value / 1e6).toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })} m`;
-const listed = (names: string[]) => (names.length < 2 ? names.join() : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`);
-const signed = (value: number) => (value > 0 ? `+${count(value)}` : count(value));
-const nights = (value: number) => value.toFixed(2);
-
-const tier = (name: string) => (r: Row) => r.tiers.find((t) => t.tier === name)!;
 const MEASURES: { name: string; value: (r: Row) => number; format: (v: number) => string }[] = [
   { name: "Fill rate", value: (r) => r.fillRate, format: percent },
   { name: "On time, in full", value: (r) => r.otif, format: percent },
@@ -68,26 +39,19 @@ function table(cell: (measure: (typeof MEASURES)[number], policy: Policy) => str
   return [header, header.map(() => "---"), ...rows].map((cells) => `| ${cells.join(" | ")} |`).join("\n");
 }
 
-function median(values: number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = sorted.length / 2;
-  return sorted.length % 2 ? sorted[Math.floor(middle)]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-}
-
 /** Statements about peak season, counted over the 20 seeds. */
-const of = (rows: Row[], policy: Policy) => rows.find((r) => r.policy === policy)!;
-const isTop = (rows: Row[], policy: Policy, value: (r: Row) => number) =>
-  rows.every((r) => r.policy === policy || value(of(rows, policy)) > value(r));
 const CLAIMS: [string, (rows: Row[]) => boolean][] = [
   ["Total fill rate is the same under all four policies", (rows) => new Set(rows.map((r) => r.shippedCartons)).size === 1],
   ["First come, first served has the most orders on time, in full", (rows) => isTop(rows, "fcfs", (r) => r.otif)],
   ["Key customers first has the fewest orders on time, in full", (rows) => isTop(rows, "key", (r) => -r.otif)],
+  ["Highest margin first has the fewest orders on time, in full", (rows) => isTop(rows, "margin", (r) => -r.otif)],
   ["Highest margin first has the highest gross margin", (rows) => isTop(rows, "margin", (r) => r.grossMargin)],
   ["Key customers first has the lowest gross margin", (rows) => isTop(rows, "key", (r) => -r.grossMargin)],
   ["Key customers first gives Key customers their highest fill rate", (rows) => isTop(rows, "key", (r) => tier("Key")(r).fillRate)],
   ["Key customers first gives Small customers their lowest fill rate", (rows) => isTop(rows, "key", (r) => -tier("Small")(r).fillRate)],
   ["Highest margin first gives Key customers their lowest fill rate", (rows) => isTop(rows, "margin", (r) => -tier("Key")(r).fillRate)],
   ["Highest margin first needs the most walking", (rows) => isTop(rows, "margin", (r) => r.optimisedDistance)],
+  ["Highest margin first saves the smallest share of walking", (rows) => isTop(rows, "margin", (r) => -r.distanceSaved)],
 ];
 
 const demo: string[] = [];
@@ -255,16 +219,12 @@ function walking(runs: Row[][]): string[] {
 const found = [findings(kpis("peak", DEMO_SEED))];
 const walkingSaved = walking(SEEDS.map((seed) => kpis("peak", seed)));
 
-let text = readFileSync(FILE, "utf8");
-for (const [name, lines] of Object.entries({ findings: found, limits: limits(), "what-if": whatIf(), walking: walkingSaved, demo, consistency, range })) {
-  const block = new RegExp(`(<!-- ${name}:start -->\n)[^]*?(<!-- ${name}:end -->)`);
-  if (!block.test(text)) throw new Error(`${FILE} has no ${name} block`);
-  text = text.replace(block, (_, start: string, end: string) => `${start}\n${lines.join("\n\n")}\n\n${end}`);
-}
-if (process.argv.includes("--check")) {
-  if (text !== readFileSync(FILE, "utf8")) throw new Error(`${FILE} is out of date. Run npm run results`);
-  console.log(`${FILE} matches the current output`);
-} else {
-  writeFileSync(FILE, text);
-  console.log(`${FILE} written`);
-}
+writeBlocks("docs/results.md", {
+  findings: found,
+  limits: limits(),
+  "what-if": whatIf(),
+  walking: walkingSaved,
+  demo,
+  consistency,
+  range,
+});

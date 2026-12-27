@@ -19,6 +19,9 @@
     "mutation": "node scripts/mutation-check.mjs",
     "results": "node scripts/run-ts.mjs scripts/results.ts",
     "results:check": "node scripts/run-ts.mjs scripts/results.ts --check",
+    "documents": "node scripts/run-ts.mjs scripts/documents.ts",
+    "documents:check": "node scripts/run-ts.mjs scripts/documents.ts --check",
+    "readme-images": "vite build && node scripts/readme-images.mjs",
     "overview": "node scripts/run-ts.mjs scripts/overview.ts",
     "overview:check": "node scripts/run-ts.mjs scripts/overview.ts --check"
   },

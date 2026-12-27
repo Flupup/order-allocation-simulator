@@ -9,6 +9,7 @@ const STAGES = [
     lint: "npm run lint",
     tests: "npm test",
     "results document": "npm run results:check",
+    "README and UAT": "npm run documents:check",
     "overview figures": "npm run overview:check",
     "browser tests": "npm run test:e2e",
   },

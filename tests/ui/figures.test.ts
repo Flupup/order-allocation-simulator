@@ -174,12 +174,12 @@ describe("text", () => {
   });
 
   it("has no em dash on any page or in any document", () => {
-    const files = ["docs", "src/ui"].flatMap((folder) =>
+    const files = ["docs", "src/ui", "scripts"].flatMap((folder) =>
       readdirSync(folder, { recursive: true, encoding: "utf8" })
         .filter((name) => /\.(tsx?|md|json|css)$/.test(name))
         .map((name) => `${folder}/${name}`),
     );
     expect(files.length).toBeGreaterThan(20);
-    for (const file of [...files, "index.html"]) expect(readFileSync(file, "utf8"), file).not.toMatch(/[\u2013\u2014]/);
+    for (const file of [...files, "index.html", "README.md"]) expect(readFileSync(file, "utf8"), file).not.toMatch(/[\u2013\u2014]/);
   });
 });
