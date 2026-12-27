@@ -137,3 +137,29 @@ test("on small screens the day's result and stamp are in view together with the 
   await page.getByRole("button", { name: "Start over" }).click();
   await expect(onScene).toBeHidden();
 });
+
+test("at every width the title and the note stay clear of the drawing", async ({ page }) => {
+  await page.goto("#/simulate");
+  await expect(page.locator(".examples")).toBeVisible();
+  await page.evaluate(() => document.fonts.ready);
+  for (const width of [768, 820, 895, 896, 897, 912, 960, 1024, 1100, 1180, 1280, 1343, 1345, 1366, 1440]) {
+    await page.setViewportSize({ width, height: 900 });
+    // Looks below the letters: is any wall, floor or road drawn there?
+    const crossed = await page.evaluate(() => {
+      const scene = document.querySelector(".stage .scene")!;
+      return [".simulate > h1", ".examples"].filter((selector) => {
+        const range = document.createRange();
+        range.selectNodeContents(document.querySelector(selector)!);
+        const { left, right, top, bottom } = range.getBoundingClientRect();
+        window.scrollTo(0, 0);
+        for (let x = left; x <= right; x += 3) {
+          for (let y = top; y <= bottom; y += 3) {
+            if (document.elementsFromPoint(x, y).some((e) => e !== scene && scene.contains(e))) return true;
+          }
+        }
+        return false;
+      });
+    });
+    expect(crossed, `at ${width} px`).toEqual([]);
+  }
+});

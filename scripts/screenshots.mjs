@@ -1,14 +1,14 @@
-// Takes full-page screenshots of every page at three widths: node scripts/screenshots.mjs [folder] [name filter] [widths]
+// Takes full-page screenshots of every page at four widths: node scripts/screenshots.mjs [folder] [name filter] [widths]
 import { mkdirSync } from "node:fs";
 import { chromium } from "@playwright/test";
 import { preview } from "vite";
 
-const [folder = "private/screenshots", filter = "", widths = "360,768,1440"] = process.argv.slice(2);
-const HEIGHTS = { 360: 740, 768: 1024, 1440: 900 };
+const [folder = "private/screenshots", filter = "", widths = "360,768,1024,1440"] = process.argv.slice(2);
+const HEIGHTS = { 360: 740, 768: 1024, 1024: 768, 1440: 900 };
 
 const click = (name) => (page) => page.getByRole("button", { name }).click();
 const SHOTS = [
-  { name: "overview", hash: "#/" },
+  { name: "overview", hash: "#/", picture: true },
   { name: "simulate-morning", hash: "#/simulate?policy=key", motion: true },
   { name: "simulate-day3", hash: "#/simulate?policy=key", act: async (p) => { for (let i = 0; i < 3; i++) await click("Next day")(p); } },
   { name: "simulate-results", hash: "#/simulate?policy=key", act: async (p) => { await click("Skip to results")(p); await p.getByText("priced again from the price").waitFor(); } },
@@ -62,7 +62,7 @@ const run = async () => {
       if (job.play) await page.clock.install();
       await page.goto(url + job.hash);
       await page.locator("main").waitFor();
-      if (job.name.startsWith("simulate")) await page.locator(".scene").waitFor();
+      if (job.name.startsWith("simulate") || job.picture) await page.locator(".scene").waitFor();
       if (job.ready) await page.getByText(job.ready).first().waitFor();
       await job.act?.(page);
       await page.evaluate(() => document.fonts.ready);

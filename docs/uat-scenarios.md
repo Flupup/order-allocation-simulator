@@ -41,7 +41,7 @@ Each scenario is small enough to calculate by hand. The expected results were ca
 
 ## Pages and controls
 
-These run in a real browser at three widths: 360, 768 and 1440 px. The last column names the automated test.
+These run in a real browser at four widths: 360, 768, 1024 and 1440 px. The last column names the automated test.
 
 | Test | Requirement | Steps | Expected result | Actual result | Status | Checked by |
 |---|---|---|---|---|---|---|

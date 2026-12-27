@@ -5,13 +5,14 @@ const PORT = 4207;
 const WIDTHS = [
   { name: "360", use: { viewport: { width: 360, height: 740 }, hasTouch: true } },
   { name: "768", use: { viewport: { width: 768, height: 1024 } } },
+  { name: "1024", use: { viewport: { width: 1024, height: 768 } } },
   { name: "1440", use: { viewport: { width: 1440, height: 900 } } },
 ];
 /** The same tests in the engines of Firefox and Safari: npm run test:other-browsers */
 const inBrowser = (browserName: "firefox" | "webkit") =>
   WIDTHS.map(({ name, use }) => ({ name: `${browserName} ${name}`, use: { ...use, browserName } }));
 
-/** Every test runs at three widths, against the production build in a subfolder, as on GitHub Pages. */
+/** Every test runs at four widths, against the production build in a subfolder, as on GitHub Pages. */
 export default defineConfig({
   testDir: "tests/e2e",
   fullyParallel: true,

@@ -1356,6 +1356,23 @@ select optgroup {
   min-width: 34rem;
 }
 
+/* Next to the papers the scene gets narrow: the title stays clear of the wall, and the note moves below the road. */
+@media (min-width: 56.01rem) and (max-width: 84rem) {
+  .simulate > h1 {
+    margin-bottom: 0.35rem;
+  }
+  .scene {
+    max-height: max(22rem, 100svh - 17.25rem);
+  }
+  .examples {
+    grid-area: 2 / 1;
+    max-width: none;
+    margin-top: 0.15rem;
+  }
+  .caption {
+    margin-top: 0;
+  }
+}
 @media (max-width: 68rem) {
   .pinned {
     grid-template-columns: repeat(2, minmax(0, 1fr));
