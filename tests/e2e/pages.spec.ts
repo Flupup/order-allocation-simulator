@@ -51,7 +51,10 @@ test("the first screen of the overview has the main finding and the way into the
 
 test("on the margin chart every label lies next to its own point and touches nothing else", async ({ page }) => {
   await page.goto("");
-  const points = await page.locator(".graph-paper .point:visible").evaluateAll((groups) =>
+  const drawn = page.locator(".graph-paper .point:visible");
+  await expect(drawn).toHaveCount(4);
+  await page.evaluate(() => document.fonts.ready);
+  const points = await drawn.evaluateAll((groups) =>
     groups.map((g) => {
       // The square as drawn, with its outline. Browsers disagree on how much room a sharp corner takes.
       const square = g.querySelector<SVGPathElement>(".carton-full")!;
@@ -65,7 +68,6 @@ test("on the margin chart every label lies next to its own point and touches not
       };
     }),
   );
-  expect(points).toHaveLength(4);
   const gap = (a: DOMRect, b: DOMRect) =>
     Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom));
   const paper = (await page.locator(".graph-paper svg:visible").boundingBox())!;
