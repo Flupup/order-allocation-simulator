@@ -1,22 +1,26 @@
+import { Suspense, lazy, type ReactNode } from "react";
 import { POLICIES, type Policy } from "../../engine/types";
 import type { OverviewData } from "../../reporting/overview";
 import { REPORTS, type KpiRow, type TierRow } from "../../reporting/reports";
-import { cartons, number, percent, rupiah } from "../format";
+import { cartons, number, percent, rupiahMillions } from "../format";
 import data from "../overview.generated.json";
-import { CartonRow, Hand, Simulated, Stamp, ViewSql } from "../parts/Paper";
+import { CartonRow, Hand, Stamp, ViewSql } from "../parts/Paper";
 import { ScarcityShelf } from "../parts/ScarcityShelf";
 import { TradeOff } from "../parts/TradeOff";
 import { hrefFor } from "../route";
 import { Person } from "../scene/People";
-import { POLICY_RULE, comparisonStamps, limitExplained, limitInShort, takeaway } from "../wording";
+import { POLICY_RULE, comparisonStamps, limitExplained, limitInShort, mainFinding, takeaway } from "../wording";
 
 const overview = data as OverviewData;
+
+/** The picture comes after the words. If it does not arrive, the page is complete without it. */
+const Still = lazy<() => ReactNode>(() => import("../scene/Still").catch(() => ({ default: () => null })));
 
 export default function Overview() {
   const { kpis, tiers, limits } = overview;
   const thisWeek = limits.find((l) => l.condition === "peak")!;
   const stamps = comparisonStamps(kpis, tiers);
-  const [sameTotal, ...costs] = takeaway(kpis, tiers);
+  const costs = takeaway(kpis, tiers);
   const keyFirst = tiers.filter((t) => t.policy === "key");
   return (
     <main>
@@ -24,7 +28,16 @@ export default function Overview() {
         <h1>
           Who gets the stock when there isn&rsquo;t enough?
         </h1>
+        <div className="answer">
+          <p>{mainFinding(kpis)}</p>
+          <PlayTheWeek />
+        </div>
         <div className="situation">
+          <div className="snapshot">
+            <Suspense>
+              <Still />
+            </Suspense>
+          </div>
           <p>
             It is the week before Eid. {number(overview.orders)} orders ask for {cartons(overview.orderedCartons)}, and not all of
             them can leave. Here are four ways to choose who waits.
@@ -51,7 +64,7 @@ export default function Overview() {
 
       <section className="shopfloor" aria-label="What it means">
         <div className="takeaway">
-          <p className="takeaway-lead">{sameTotal} The choice is who goes without.</p>
+          <p className="takeaway-lead">The choice is who goes without.</p>
           {costs.map((sentence) => (
             <p key={sentence}>{sentence}</p>
           ))}
@@ -59,9 +72,7 @@ export default function Overview() {
             {limitExplained(thisWeek)} {limits.filter((l) => l !== thisWeek).map(limitInShort).join(" ")}
           </p>
           <p>
-            <a className="button" href={hrefFor("simulate")}>
-              Play the week
-            </a>
+            <PlayTheWeek />
           </p>
         </div>
         <div className="crowd">
@@ -89,10 +100,15 @@ export default function Overview() {
         </div>
         <TradeOff kpis={kpis} />
       </section>
-      <Simulated />
     </main>
   );
 }
+
+const PlayTheWeek = () => (
+  <a className="button" href={hrefFor("simulate")}>
+    Play the week
+  </a>
+);
 
 const TILT: Record<Policy, string> = { fcfs: "-1.6deg", key: "0.9deg", proportional: "-0.5deg", margin: "1.8deg" };
 
@@ -129,7 +145,7 @@ function PolicyNote({ kpi, tiers, stamp }: { kpi: KpiRow; tiers: TierRow[]; stam
         <div>
           <dt>Gross margin</dt>
           <dd>
-            <Hand>{rupiah(kpi.grossMargin)}</Hand>
+            <Hand>{rupiahMillions(kpi.grossMargin)}</Hand>
           </dd>
         </div>
         <div>

@@ -7,7 +7,7 @@ import { useReport, useSimulation, type Loaded } from "../data";
 import { cartons, kilometres, metres, percent } from "../format";
 import { ChoiceLine, OtherOrder } from "../parts/Choices";
 import { FloorMap } from "../parts/FloorMap";
-import { Hand, Show, Simulated, ViewSql } from "../parts/Paper";
+import { Hand, Show, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
 
 export default function Warehouse({ route }: { route: Route }) {
@@ -17,7 +17,6 @@ export default function Warehouse({ route }: { route: Route }) {
       <Show loaded={useSimulation(route.condition)} what="the pick tours">
         {(result) => <Walk route={route} result={result} />}
       </Show>
-      <Simulated />
     </main>
   );
 }

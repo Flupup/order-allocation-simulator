@@ -59,5 +59,3 @@ export function Show<T>({ loaded, what, children }: { loaded: Loaded<T>; what: s
     </div>
   );
 }
-
-export const Simulated = () => <p className="simulated">Simulated data. Prices exclude tax.</p>;

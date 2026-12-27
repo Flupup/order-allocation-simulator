@@ -4,7 +4,7 @@ import type { ConditionResult } from "../../reporting/run";
 import { useReport, useSimulation } from "../data";
 import { cartons, number, rupiah } from "../format";
 import { ChoiceLine, OtherOrder } from "../parts/Choices";
-import { Hand, Show, Simulated, Stamp, ViewSql } from "../parts/Paper";
+import { Hand, Show, Stamp, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
 
 export default function OrderTrace({ route }: { route: Route }) {
@@ -14,7 +14,6 @@ export default function OrderTrace({ route }: { route: Route }) {
       <Show loaded={useSimulation(route.condition)} what="300 orders">
         {(result) => <Trace route={route} result={result} />}
       </Show>
-      <Simulated />
     </main>
   );
 }

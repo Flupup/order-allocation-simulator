@@ -41,16 +41,23 @@ export function comparisonStamps(kpis: KpiRow[], tiers: TierRow[]): Partial<Reco
   return stamps;
 }
 
-/** The main finding in plain words, written from the results. Every clause is only there if it is true. */
+/** The main finding in one sentence, written from the results. Every clause is only there if it is true. */
+export function mainFinding(kpis: KpiRow[]): string {
+  const shipped = new Set(kpis.map((k) => k.shippedCartons));
+  const total =
+    shipped.size === 1
+      ? `All four policies ship the same ${cartons(kpis[0]!.shippedCartons)}`
+      : `The four policies ship between ${number(Math.min(...shipped))} and ${cartons(Math.max(...shipped))}`;
+  const richest = best(kpis, (k) => k.grossMargin);
+  const punctual = best(kpis, (k) => k.otifOrders);
+  if (!richest || !punctual || richest === punctual) return `${total}.`;
+  const late = punctual.otifOrders - richest.otifOrders;
+  return `${total}, but the one that earns the most leaves ${number(late)} more ${late === 1 ? "order" : "orders"} late or incomplete than the most punctual one.`;
+}
+
+/** What the choice costs, with the exact figures. */
 export function takeaway(kpis: KpiRow[], tiers: TierRow[]): string[] {
   const sentences: string[] = [];
-  const shipped = new Set(kpis.map((k) => k.shippedCartons));
-  sentences.push(
-    shipped.size === 1
-      ? `All four ship the same ${cartons(kpis[0]!.shippedCartons)}.`
-      : `They ship between ${number(Math.min(...shipped))} and ${cartons(Math.max(...shipped))}.`,
-  );
-
   const richest = best(kpis, (k) => k.grossMargin);
   const punctual = best(kpis, (k) => k.otifOrders);
   if (richest && punctual && richest !== punctual) {

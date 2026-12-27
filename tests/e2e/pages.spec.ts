@@ -1,7 +1,7 @@
 import { expect, expectAccessible, expectNoSidewaysScroll, test } from "./support";
 
 const PAGES = [
-  { name: "Overview", hash: "#/", ready: "All four ship the same 23,568 cartons." },
+  { name: "Overview", hash: "#/", ready: "Showing 3 of 30 shops" },
   { name: "Simulate", hash: "#/simulate", ready: "The week’s ledger is written after day 6." },
   { name: "Warehouse", hash: "#/warehouse", ready: "Over the whole week the pickers walk" },
   { name: "Order trace", hash: "#/trace", ready: "Ordered on day" },
@@ -32,8 +32,40 @@ test("Overview compares four policies without starting a simulation", async ({ p
   await expect(page.getByText("Picking is the limit.")).toContainText("In a stock shortage, stock is the limit. In a normal week, neither is.");
   await expect(page.getByText("Simulated data.")).toBeVisible();
   expect(workers).toBe(0);
-  await page.getByRole("link", { name: "Play the week" }).click();
+  await page.getByRole("link", { name: "Play the week" }).first().click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("Play the week");
+});
+
+test("the first screen of the overview has the main finding and the way into the week", async ({ page }) => {
+  await page.goto("");
+  await expect(page.getByText("All four policies ship the same 23,568 cartons")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("link", { name: "Play the week" }).first()).toBeInViewport({ ratio: 1 });
+  await expect(page.getByRole("img", { name: /^Day 3/ })).toBeVisible();
+  await expect(page.getByText("Showing 3 of 30 shops")).toBeVisible();
+});
+
+test("on the margin chart every label lies next to its own point and touches nothing else", async ({ page }) => {
+  await page.goto("");
+  const points = await page.locator(".graph-paper .point:visible").evaluateAll((groups) =>
+    groups.map((g) => ({
+      name: g.querySelector("text")!.textContent,
+      mark: g.querySelector(".carton-full")!.getBoundingClientRect().toJSON() as DOMRect,
+      label: g.querySelector("text")!.getBoundingClientRect().toJSON() as DOMRect,
+    })),
+  );
+  expect(points).toHaveLength(4);
+  const gap = (a: DOMRect, b: DOMRect) =>
+    Math.hypot(Math.max(0, a.left - b.right, b.left - a.right), Math.max(0, a.top - b.bottom, b.top - a.bottom));
+  const paper = (await page.locator(".graph-paper svg:visible").boundingBox())!;
+  for (const { name, mark, label } of points) {
+    expect(gap(mark, label), name).toBeLessThan(12);
+    expect(label.right, name).toBeLessThanOrEqual(paper.x + paper.width);
+    for (const other of points.filter((p) => p.name !== name)) {
+      expect(gap(other.label, label), `${name} and ${other.name}`).toBeGreaterThan(0);
+      expect(gap(other.mark, label), `${name} and the point of ${other.name}`).toBeGreaterThan(gap(mark, label));
+      expect(gap(other.mark, mark)).toBeGreaterThan(0);
+    }
+  }
 });
 
 test("the menu reaches every page and carries the chosen week along", async ({ page }) => {
@@ -48,12 +80,10 @@ test("the menu reaches every page and carries the chosen week along", async ({ p
 });
 
 test("every page with results says that its data is simulated", async ({ page }) => {
-  for (const hash of ["#/", "#/simulate", "#/warehouse", "#/trace", "#/documents/results"]) {
+  for (const hash of ["#/", "#/simulate", "#/warehouse", "#/trace", "#/method", "#/documents/results"]) {
     await page.goto(hash);
-    await expect(page.getByText(/simulated data|data is simulated/i).first()).toBeVisible();
+    await expect(page.getByText("Simulated data. Prices exclude tax.")).toBeInViewport({ ratio: 1 });
   }
-  await page.goto("#/method");
-  await expect(page.getByText("All data is generated.")).toBeVisible();
 });
 
 test("the skip link jumps over the menu", async ({ page }) => {
@@ -110,13 +140,16 @@ for (const path of ["warehouse", "trace"]) {
 test("Order trace follows one order from reservation to invoice", async ({ page }) => {
   await page.goto("#/trace?condition=peak&policy=key&order=SO048");
   const slip = page.locator(".order-slip");
-  await expect(slip).toContainText("Purple Goat Mart");
+  await expect(slip).toContainText("Yawning Goat Mart");
   await expect(slip).toContainText("On time, in full");
   const days = page.locator(".days > li");
   await expect(days).toHaveCount(2);
   await expect(days.first()).toContainText("53 cartons reserved, waiting for a picker.");
   await expect(days.last()).toContainText("The order is complete.");
   await expect(page.getByText("Rp 25,810,260")).toBeVisible();
+  // The two days follow each other closely, with no hole in between.
+  const lineOfText = (await page.getByText("53 cartons reserved, waiting for a picker.").boundingBox())!;
+  expect(lineOfText.height).toBeLessThan(80);
 
   await page.getByRole("combobox", { name: "when we serve" }).selectOption("margin");
   await expect(page).toHaveURL(/policy=margin/);

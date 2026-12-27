@@ -58,11 +58,15 @@ export function App() {
       <a className="skip-link" href="#content" onClick={(event) => (event.preventDefault(), content.current?.focus())}>
         Skip to the content
       </a>
-      <nav aria-label="Pages">
-        <a className="site-name" href={hrefFor("")}>
-          {TITLE}
-        </a>
-        <ul>
+      <header className="masthead">
+        <div>
+          <a className="site-name" href={hrefFor("")}>
+            {TITLE}
+          </a>
+          <p>Simulated data. Prices exclude tax.</p>
+        </div>
+        <nav aria-label="Pages">
+          <ul>
           {PAGES.map(({ path, name }) => (
             <li key={path}>
               <a href={hrefFor(path) + (choices ? `?${choices}` : "")} aria-current={path === section ? "page" : undefined}>
@@ -70,8 +74,9 @@ export function App() {
               </a>
             </li>
           ))}
-        </ul>
-      </nav>
+          </ul>
+        </nav>
+      </header>
       <div id="content" ref={content} tabIndex={-1}>
         <Broken key={route.path}>
           <Suspense fallback={<p className="waiting">Opening the door...</p>}>

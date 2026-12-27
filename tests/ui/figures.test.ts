@@ -10,11 +10,13 @@ import { overviewData, type OverviewData } from "../../src/reporting/overview";
 import { REPORTS, runReport, type KpiRow, type TierRow } from "../../src/reporting/reports";
 import { runCondition, simulateCondition } from "../../src/reporting/run";
 import saved from "../../src/ui/overview.generated.json";
+import savedStill from "../../src/ui/still.generated.json";
+import { stillData } from "../../src/ui/still";
 import { DOCUMENTS } from "../../src/ui/pages/documents";
 import { Markdown } from "../../src/ui/parts/Markdown";
 import { hrefFor, parseRoute } from "../../src/ui/route";
 import { parseBin, pointAlong, walkPath } from "../../src/ui/walkPath";
-import { comparisonStamps, takeaway, weekVerdict } from "../../src/ui/wording";
+import { comparisonStamps, mainFinding, takeaway, weekVerdict } from "../../src/ui/wording";
 
 const sql = await initSqlJs();
 const peak = runCondition(sql, "peak");
@@ -24,6 +26,7 @@ const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((total, 
 describe("Overview", () => {
   it("shows the figures a fresh run gives", () => {
     expect(saved).toEqual(overviewData(sql));
+    expect(savedStill).toEqual(JSON.parse(JSON.stringify(stillData())));
   });
 
   it("draws one row of cartons for all four policies, because the three parts are the same for each", () => {
@@ -45,15 +48,19 @@ describe("the wording follows the results", () => {
   const tier = (policy: Policy, name: Tier, fillRate: number) => ({ policy, tier: name, fillRate }) as TierRow;
 
   it("names the policy that earns the most, the one that is most often on time, and the difference", () => {
-    const text = takeaway([kpi("fcfs", 9, 1_000), kpi("margin", 4, 3_500)], [tier("fcfs", "Key", 0.9), tier("margin", "Small", 0.2)]);
-    expect(text[0]).toBe("All four ship the same 100 cartons.");
-    expect(text[1]).toBe("\u201cmargin\u201d earns Rp 2,500 more than \u201cfcfs\u201d, and leaves 5 more orders late or incomplete.");
-    expect(text[2]).toContain("20.0% of what Small ones did");
+    const kpis = [kpi("fcfs", 9, 1_000), kpi("margin", 4, 3_500)];
+    expect(mainFinding(kpis)).toBe(
+      "All four policies ship the same 100 cartons, but the one that earns the most leaves 5 more orders late or incomplete than the most punctual one.",
+    );
+    const text = takeaway(kpis, [tier("fcfs", "Key", 0.9), tier("margin", "Small", 0.2)]);
+    expect(text[0]).toBe("\u201cmargin\u201d earns Rp 2,500 more than \u201cfcfs\u201d, and leaves 5 more orders late or incomplete.");
+    expect(text[1]).toContain("20.0% of what Small ones did");
   });
 
   it("claims no trade-off when one policy wins both, and no equal totals when they differ", () => {
-    const text = takeaway([kpi("fcfs", 9, 4_000, 90), kpi("margin", 4, 3_500, 100)], []);
-    expect(text).toEqual(["They ship between 90 and 100 cartons."]);
+    const kpis = [kpi("fcfs", 9, 4_000, 90), kpi("margin", 4, 3_500, 100)];
+    expect(mainFinding(kpis)).toBe("The four policies ship between 90 and 100 cartons.");
+    expect(takeaway(kpis, [])).toEqual([]);
   });
 
   it("gives no stamp for a tie", () => {

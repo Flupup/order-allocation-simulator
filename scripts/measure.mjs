@@ -45,6 +45,7 @@ async function load(hash, ready) {
 await load("#/", ".pinned");
 for (const [name, hash, ready] of [
   ["Overview", "#/", ".pinned"],
+  ["Overview with its picture", "#/", ".snapshot .scene"],
   ["Simulate", "#/simulate", ".scene"],
   ["Order trace", "#/trace", ".order-slip"],
 ]) {

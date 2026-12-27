@@ -9,7 +9,7 @@ const PITCH = 33;
 export function ScarcityShelf({ data }: { data: OverviewData }) {
   const { shippedCartons, waitingForPicking, waitingForStock } = data.kpis[0]!;
   const parts = [
-    { kind: "leaves", cartons: shippedCartons, text: "leave the warehouse, whoever gets them" },
+    { kind: "leaves", cartons: shippedCartons, text: "cartons ship, whichever rule you choose" },
     { kind: "stuck", cartons: waitingForPicking, text: "stay behind, no picker left" },
     { kind: "missing", cartons: waitingForStock, text: "have no stock" },
   ];

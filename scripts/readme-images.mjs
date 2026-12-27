@@ -17,9 +17,11 @@ const open = async (hash, viewport) => {
   return page;
 };
 
-const overview = await open("#/", { width: 1280, height: 1260 });
-await overview.locator(".pinned").waitFor();
-await overview.screenshot({ path: `${FOLDER}/overview.png` });
+const overview = await open("#/", { width: 1280, height: 860 });
+await overview.locator(".snapshot .scene").waitFor();
+// Down to the end of the noteboard, so that all four notes are whole.
+const board = await overview.locator(".pinboard").boundingBox();
+await overview.screenshot({ path: `${FOLDER}/overview.png`, fullPage: true, clip: { x: 0, y: 0, width: 1280, height: Math.floor(board.y + board.height) } });
 
 const simulate = await open("#/simulate?policy=key", { width: 1280, height: 860 });
 for (let day = 1; day <= DAY; day++) await simulate.getByRole("button", { name: "Next day" }).click();

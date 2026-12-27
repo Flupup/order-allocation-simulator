@@ -53,7 +53,7 @@ test("the week and the policy can be changed by keyboard", async ({ page }) => {
 test("the normal week ends with everyone served, and blames nobody", async ({ page }) => {
   await page.goto("#/simulate?condition=normal");
   await page.getByRole("button", { name: "Skip to results" }).click();
-  await expect(page.locator(".caption")).toHaveText("Day 6. 0 cartons sent. Nobody is waiting.");
+  await expect(page.locator(".caption")).toHaveText("Day 6. Normal week, First come, first served. 0 cartons sent. Nobody is waiting.");
   const ledger = page.getByRole("region", { name: "Normal week, first come, first served" });
   await expect(ledger.locator(".stamp")).toHaveText("Everyone served on time");
   await expect(ledger).toContainText("Nobody. Every shop got everything it ordered.");
@@ -89,6 +89,13 @@ test("a slow connection shows a waiting line, not an empty page", async ({ page,
   await expect(page.getByText("Counting the week...")).toBeVisible();
   release();
   await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("178 of 300 orders");
+});
+
+test("the first screen says which day, week and policy is playing", async ({ page }) => {
+  await page.goto("#/simulate?condition=shortage&policy=proportional");
+  await expect(page.locator(".caption span")).toHaveText("Day 1. Stock shortage, Proportional.");
+  await expect(page.locator(".caption span")).toBeInViewport({ ratio: 1 });
+  await expect(page.getByText("Showing 3 of 30 shops as examples.")).toBeInViewport({ ratio: 1 });
 });
 
 test("on small screens the day's result and stamp are in view together with the scene", async ({ page }) => {

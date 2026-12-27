@@ -28,6 +28,8 @@ export async function expectNoSidewaysScroll(page: Page) {
 }
 
 export async function expectAccessible(page: Page) {
+  // A stamp that is still coming down is half transparent for a moment. Judge the page once it has landed.
+  await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
   const { violations } = await new AxeBuilder({ page }).analyze();
   expect(violations.map((v) => `${v.impact}: ${v.id}, ${v.nodes.map((n) => n.target.join(" ")).join("; ")}`)).toEqual([]);
 }

@@ -11,23 +11,26 @@ function axis(values: number[], step: number) {
   return { from, to, ticks: Array.from({ length: Math.round((to - from) / step) + 1 }, (_, i) => from + i * step) };
 }
 
-/** These two land close together, so their labels point away from each other. */
-const LABEL: Partial<Record<Policy, { x: number; y: number }>> = { proportional: { x: -16, y: 6 }, fcfs: { x: 14, y: -17 } };
+/** Its neighbour on the right is close, so this label goes on the other side of its point. */
+const LABEL_LEFT: Policy = "proportional";
+const LINE = 19;
 
 /** Drawn twice, because a wide chart shrunk to a phone is too small to read. The stylesheet shows the one that fits. */
 export function TradeOff({ kpis }: { kpis: KpiRow[] }) {
   return (
     <figure className="graph-paper">
-      <Chart kpis={kpis} width={610} className="chart-wide" />
-      <Chart kpis={kpis} width={340} className="chart-narrow" />
+      <Chart kpis={kpis} width={610} step={50} className="chart-wide" />
+      <Chart kpis={kpis} width={340} step={100} className="chart-narrow" />
       <figcaption>The margin scale does not start at zero.</figcaption>
     </figure>
   );
 }
 
-function Chart({ kpis, width, className }: { kpis: KpiRow[]; width: number; className: string }) {
-  const PLOT = { left: 62, right: width - 18, top: 44, bottom: 318 };
-  const across = axis([0, ...kpis.map((k) => k.otifOrders)], 50);
+function Chart({ kpis, width, step, className }: { kpis: KpiRow[]; width: number; step: number; className: string }) {
+  const narrow = width < 400;
+  const half = narrow ? 6 : 8;
+  const PLOT = { left: 48, right: width - 18, top: 44, bottom: 318 };
+  const across = axis([0, kpis[0]!.orders], step);
   const up = axis(kpis.map((k) => k.grossMargin), 20_000_000);
   const x = (value: number) => PLOT.left + ((value - across.from) / (across.to - across.from)) * (PLOT.right - PLOT.left);
   const y = (value: number) => PLOT.bottom - ((value - up.from) / (up.to - up.from)) * (PLOT.bottom - PLOT.top);
@@ -50,7 +53,7 @@ function Chart({ kpis, width, className }: { kpis: KpiRow[]; width: number; clas
         ))}
         {up.ticks.map((t) => (
           <text key={t} x={PLOT.left - 8} y={y(t) + 5} textAnchor="end">
-            {t / 1_000_000} m
+            {t / 1_000_000}
           </text>
         ))}
         <text x={PLOT.right} y={PLOT.bottom + 44} textAnchor="end" className="axis-name">
@@ -60,18 +63,19 @@ function Chart({ kpis, width, className }: { kpis: KpiRow[]; width: number; clas
           Gross margin, Rp million
         </text>
         {kpis.map((k) => {
-          const label = LABEL[k.policy];
+          const left = k.policy === LABEL_LEFT;
+          // On a phone a long name breaks after its comma, so it stays inside the chart.
+          const lines = narrow ? k.policyName.split(/(?<=,) /) : [k.policyName];
           return (
-            <g key={k.policy} transform={`translate(${x(k.otifOrders)} ${y(k.grossMargin)})`}>
-              <path d="M-9 -9h18v18h-18z" className="carton-full" />
-              <path d="M0 -9v7" className="carton-tape" />
-              <text
-                x={label?.x ?? 16}
-                y={label?.y ?? 6}
-                textAnchor={label ? "end" : "start"}
-                className="point-name"
-              >
-                {k.policyName}
+            <g key={k.policy} transform={`translate(${x(k.otifOrders)} ${y(k.grossMargin)})`} className="point">
+              <path d={`M${-half} ${-half}h${2 * half}v${2 * half}h${-2 * half}z`} className="carton-full" />
+              <path d={`M0 ${-half}v${half - 1}`} className="carton-tape" />
+              <text textAnchor={left ? "end" : "start"} className="point-name">
+                {lines.map((line, i) => (
+                  <tspan key={line} x={(left ? -1 : 1) * (half + 6)} y={6 + (i - (lines.length - 1) / 2) * LINE}>
+                    {line}
+                  </tspan>
+                ))}
               </text>
             </g>
           );

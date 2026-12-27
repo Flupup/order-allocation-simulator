@@ -104,6 +104,9 @@ a:hover {
   outline: 3px solid var(--cobalt);
   outline-offset: 3px;
 }
+#content {
+  padding-bottom: 2.5rem;
+}
 #content:focus {
   outline: none;
 }
@@ -206,9 +209,6 @@ button:disabled {
 .scroll {
   overflow-x: auto;
 }
-.simulated {
-  padding: 1.5rem var(--edge) 2.5rem;
-}
 .waiting,
 .failed {
   padding: 2rem var(--edge);
@@ -238,13 +238,19 @@ button:disabled {
 }
 
 /* Navigation: painted straight on the outside wall */
-nav {
+.masthead,
+.masthead > div {
   display: flex;
   flex-wrap: wrap;
-  justify-content: space-between;
   align-items: baseline;
+}
+.masthead {
+  justify-content: space-between;
   gap: 0.25rem 2rem;
   padding: 1rem var(--edge) 0;
+}
+.masthead > div {
+  column-gap: 1rem;
 }
 nav ul {
   display: flex;
@@ -267,6 +273,7 @@ nav [aria-current] {
   color: #fff;
 }
 .site-name {
+  text-decoration: none;
   font-weight: 700;
   padding: 0.45rem 0;
 }
@@ -274,10 +281,11 @@ nav [aria-current] {
 /* Overview */
 .question {
   display: grid;
+  grid-template-rows: auto 1fr;
   grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
   gap: 1.5rem 4rem;
-  align-items: end;
-  padding: clamp(1.25rem, 3vw, 2.5rem) var(--edge) 0;
+  align-items: start;
+  padding: clamp(1rem, 2vw, 2rem) var(--edge) 0;
 }
 .scarcity {
   grid-column: 1 / -1;
@@ -324,10 +332,34 @@ nav [aria-current] {
   font-size: clamp(3.25rem, 8vw, 7.75rem);
   line-height: 0.86;
 }
+.answer > p {
+  font-size: clamp(1.35rem, 2vw, 1.75rem);
+  font-weight: 700;
+  line-height: 1.2;
+  max-width: 34em;
+  margin-bottom: 1rem;
+}
 .situation {
-  font-size: clamp(1.25rem, 1.8vw, 1.6rem);
-  display: grid;
-  gap: 0.6em;
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+.situation > p {
+  font-size: clamp(1.25rem, 1.6vw, 1.4rem);
+  line-height: 1.25;
+  margin-top: 0.75rem;
+}
+/* Keeps the place of the picture free until it is there. */
+.snapshot {
+  aspect-ratio: 540 / 500;
+}
+.snapshot .scene {
+  width: 100%;
+  max-height: none;
+  margin: 0;
+}
+.snapshot figcaption {
+  text-wrap: balance;
+  line-height: 1.15;
 }
 .pinboard {
   background: repeating-linear-gradient(var(--butter) 0 4.4rem, var(--plank) 4.4rem calc(4.4rem + 2px));
@@ -487,6 +519,10 @@ nav [aria-current] {
   fill: var(--plum);
 }
 .graph-paper .point-name {
+  paint-order: stroke;
+  stroke: var(--paper);
+  stroke-width: 4px;
+  stroke-linejoin: round;
   font-weight: 700;
   font-size: 19px;
 }
@@ -513,10 +549,6 @@ nav [aria-current] {
 .simulate > h1 {
   grid-column: 1;
 }
-.simulate .simulated {
-  grid-column: 1 / -1;
-  padding-inline: 0;
-}
 .stage {
   grid-column: 1;
   grid-row: 2 / span 3;
@@ -524,15 +556,20 @@ nav [aria-current] {
 .scene {
   width: 100%;
   /* The whole scene, its caption and the buttons fit on one laptop screen. */
-  max-height: max(24rem, 100svh - 11.5rem);
+  max-height: max(22rem, 100svh - 14.75rem);
 }
 .simulate > h1 {
   font-size: clamp(2.75rem, 5vw, 4.25rem);
-  margin-bottom: -2.9rem;
+  margin-bottom: -1.4rem;
   position: relative;
 }
+/* Everything lies on the same spot: the scene, and what is written on its empty corner. */
 .picture {
-  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.picture > * {
+  grid-area: 1 / 1;
 }
 .scene-stamp {
   display: none;
@@ -566,6 +603,17 @@ nav [aria-current] {
 .scene-chalk {
   font: 700 17px Kalam, cursive;
   fill: #fffdf6;
+}
+.examples {
+  place-self: end start;
+  max-width: 13rem;
+  line-height: 1.15;
+}
+.caption span {
+  text-wrap: balance;
+  display: block;
+  font-weight: 500;
+  font-size: 0.85em;
 }
 .caption {
   font-size: clamp(1.4rem, 2.2vw, 1.9rem);
@@ -853,9 +901,6 @@ nav [aria-current] {
 .document,
 .lost {
   padding: 1.25rem var(--edge) 0;
-}
-:is(.warehouse, .trace, .method, .document) .simulated {
-  padding-inline: 0;
 }
 .choice-line {
   display: flex;
@@ -1337,15 +1382,22 @@ select optgroup {
     flex-direction: column;
     align-items: stretch;
   }
+  .situation {
+    grid-column: 1;
+    grid-row: auto;
+  }
   .stage {
     order: 1;
+  }
+  .examples {
+    grid-area: 2 / 1;
+    max-width: none;
   }
   /* In front of the building, where nothing is drawn that the stamp could hide. */
   .scene-stamp {
     display: block;
-    position: absolute;
-    left: var(--edge);
-    bottom: 0.4rem;
+    place-self: end start;
+    margin: 0 0 0.4rem var(--edge);
   }
   .delivery-note {
     order: 2;
@@ -1357,9 +1409,6 @@ select optgroup {
   .ledger-spot,
   .ledger-closed {
     order: 4;
-  }
-  .simulate .simulated {
-    order: 5;
   }
   .ledger > .stamp {
     justify-self: start;
@@ -1445,8 +1494,25 @@ select optgroup {
     max-width: none;
     margin-left: -6%;
   }
+  .masthead {
+    padding-top: 0.6rem;
+    row-gap: 0.2rem;
+  }
+  nav li a {
+    padding-block: 0.3rem 0.35rem;
+  }
+  .simulate {
+    padding-top: 0.6rem;
+  }
   .simulate > h1 {
-    margin-bottom: 0;
+    font-size: 2.4rem;
+    margin-bottom: 0.4rem;
+  }
+  .caption {
+    margin-top: 0.4rem;
+  }
+  .examples {
+    margin-inline: var(--edge);
   }
   .maps {
     grid-template-columns: minmax(0, 1fr);

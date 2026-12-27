@@ -203,9 +203,10 @@ function Chalkboard({ frame: { stock, plan, pickedToday, step, progress } }: { f
   );
 }
 
+/** Hangs in the gap between the calendar and the chalkboard, so its cord crosses neither. */
 const Lamp = memo(function Lamp() {
   return (
-    <g stroke={INK} strokeWidth="1.6" transform={`translate(${iso(11, 8, 7.4).replace(",", " ")})`}>
+    <g stroke={INK} strokeWidth="1.6" transform="translate(63 45) scale(.85)">
       <path d="M0 -200V0" />
       <path d="M-10 12a10 7 0 0 0 20 0z" fill="#FFF3C4" />
       <path d="M-24 12Q0 -22 24 12Z" fill={COBALT.left} />
@@ -214,25 +215,26 @@ const Lamp = memo(function Lamp() {
 });
 
 /** Says in words what the picture shows, for screen readers and for the line under the scene. */
-export function describeFrame({ plan, step }: Frame): string {
-  const day = `Day ${plan.day}.`;
+export const describeFrame = (frame: Frame) => `Day ${frame.plan.day}. ${whatHappens(frame)}`;
+
+export function whatHappens({ plan, step }: Frame): string {
   switch (step) {
     case "receive":
-      return `${day} The supplier brings ${cartons(plan.received)}.`;
+      return `The supplier brings ${cartons(plan.received)}.`;
     case "orders":
       return plan.orders > 0
-        ? `${day} ${plan.orders} orders come in, for ${cartons(plan.ordered)}.`
+        ? `${plan.orders} orders come in, for ${cartons(plan.ordered)}.`
         : plan.owedAfter + plan.shipped > 0
-          ? `${day} No new orders. The queue is still waiting.`
-          : `${day} No new orders, and nobody is waiting.`;
+          ? `No new orders. The queue is still waiting.`
+          : `No new orders, and nobody is waiting.`;
     case "pick":
-      return `${day} The pickers take ${cartons(plan.picked)} off the racks.`;
+      return `The pickers take ${cartons(plan.picked)} off the racks.`;
     case "load":
-      return `${day} ${cartons(plan.shipped)} go onto the truck, for ${plan.shippedOrders} orders.`;
+      return `${cartons(plan.shipped)} go onto the truck, for ${plan.shippedOrders} orders.`;
     case "note":
       return plan.owedAfter > 0
-        ? `${day} ${cartons(plan.shipped)} sent. ${cartons(plan.owedAfter)} still owed.`
-        : `${day} ${cartons(plan.shipped)} sent. Nobody is waiting.`;
+        ? `${cartons(plan.shipped)} sent. ${cartons(plan.owedAfter)} still owed.`
+        : `${cartons(plan.shipped)} sent. Nobody is waiting.`;
   }
 }
 

@@ -26,18 +26,18 @@ export const PRODUCT_NAMES = [
 
 export const CUSTOMER_NAMES: Record<Tier, readonly string[]> = {
   Key: [
-    "Flying Whale Supermarket",
+    "Ticklish Whale Supermarket",
     "Two Moons Supermarket",
-    "Giant Teapot Supermarket",
-    "Paper Tiger Supermarket",
+    "Dizzy Teapot Supermarket",
+    "Paper Walrus Supermarket",
     "Upside Down Supermarket",
   ],
   Standard: [
     "Sleepy Dragon Mart",
     "Lost Umbrella Mart",
-    "Purple Goat Mart",
-    "Left Shoe Mart",
-    "Singing Kettle Mart",
+    "Yawning Goat Mart",
+    "Lonely Sock Mart",
+    "Grumpy Kettle Mart",
     "Wooden Cloud Mart",
     "Polite Crocodile Mart",
     "Ninth Wave Mart",
@@ -46,7 +46,7 @@ export const CUSTOMER_NAMES: Record<Tier, readonly string[]> = {
   ],
   Small: [
     "Warung Three Cats",
-    "Warung Blue Banana",
+    "Warung Shy Banana",
     "Warung Late Again",
     "Warung Tiny Elephant",
     "Warung Honest Fox",
