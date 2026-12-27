@@ -82,7 +82,9 @@ The app is static: React, TypeScript and SQLite in the browser (sql.js). There i
 - [Process mapping](docs/process-mapping.md)
 - [Results](docs/results.md)
 
-## Licences of the parts it uses
+## Licence
+
+The code of this project is under the [MIT licence](LICENSE). The parts it uses keep their own licences:
 
 - Fonts: Barlow Condensed and Kalam, SIL Open Font License 1.1, in [public/font-licences.txt](public/font-licences.txt).
 - Libraries: React and sql.js, MIT licence. The build adds their texts to the site as `library-licences.txt`.
