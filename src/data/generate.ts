@@ -4,7 +4,7 @@ import { CUSTOMER_NAMES, PRODUCT_NAMES } from "./catalogue";
 import { createRandom, type Random } from "./random";
 
 export const DEMO_SEED = 2027;
-export const SIMULATION_DAYS = 6;
+const SIMULATION_DAYS = 6;
 const ORDER_COUNT = 300;
 const LAST_ORDER_DAY = 5;
 
@@ -20,13 +20,13 @@ interface ConditionRule {
   capacityPercent: number;
 }
 
-export const CONDITION_RULES: Record<Condition, ConditionRule> = {
+const CONDITION_RULES: Record<Condition, ConditionRule> = {
   normal: { stockPercent: [110, 140], openingPercent: 100, capacityPercent: 130 },
   shortage: { stockPercent: [60, 100], openingPercent: 60, capacityPercent: 110 },
   peak: { stockPercent: [64, 106], openingPercent: 60, capacityPercent: 80 },
 };
 
-export const SECOND_RECEIPT_DAY = 3;
+const SECOND_RECEIPT_DAY = 3;
 
 /** How often a customer orders relative to the others, and the size of its order lines. */
 const TIER_DEMAND: Record<Tier, { weight: number; cartons: [min: number, max: number] }> = {

@@ -12,7 +12,7 @@ import worstServedSql from "./queries/worst_served.sql?raw";
 export type KpiRow = Kpis & { policy: Policy; policyName: string };
 export type TierRow = TierKpis & { policy: Policy };
 
-export interface WorstServedRow {
+interface WorstServedRow {
   policy: Policy;
   position: number;
   customerId: string;
@@ -24,7 +24,7 @@ export interface WorstServedRow {
   fillRate: number;
 }
 
-export interface ReconciliationRow {
+interface ReconciliationRow {
   policy: Policy;
   orderedCartons: number;
   pickedCartons: number;

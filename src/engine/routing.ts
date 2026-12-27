@@ -3,7 +3,7 @@ import type { Bin } from "./types";
 export const AISLES = 4;
 export const BAYS = 10;
 export const AISLE_SPACING_M = 4;
-export const BAY_SPACING_M = 2;
+const BAY_SPACING_M = 2;
 export const AISLE_LENGTH_M = 22;
 export const MAX_STOPS_PER_TOUR = 10;
 

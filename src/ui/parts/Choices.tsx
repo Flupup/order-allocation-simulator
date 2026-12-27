@@ -5,13 +5,15 @@ import { cartons } from "../format";
 import { choose, type Route } from "../route";
 import { CONDITION_NAME, CONDITION_RULE, POLICY_RULE } from "../wording";
 
+const ORDERED_CONDITIONS = [...CONDITIONS].reverse();
+
 /** The clipboard on the wall: this week's situation on top, who goes first below. */
 export function Clipboard({ route }: { route: Route }) {
   return (
     <form className="clipboard" onSubmit={(event) => event.preventDefault()}>
       <fieldset>
         <legend>The week</legend>
-        {([...CONDITIONS].reverse()).map((condition) => (
+        {ORDERED_CONDITIONS.map((condition) => (
           <label key={condition}>
             <input
               type="radio"
@@ -40,40 +42,26 @@ export function Clipboard({ route }: { route: Route }) {
   );
 }
 
-const ORDERED_CONDITIONS = [...CONDITIONS].reverse();
-
-/** The same choices as one sentence, for pages about a single order. That order stays when the week or policy changes. */
-export function ChoiceLine({
-  route,
-  scenario,
-  orders,
-  order,
-}: {
-  route: Route;
+/** The orders a page can show, and the one it shows now. */
+export interface OrderChoice {
   scenario: Scenario;
   orders: Order[];
   order: Order;
-}) {
-  const customer = new Map(scenario.customers.map((c) => [c.id, c]));
-  const days = [...new Set(orders.map((o) => o.orderDay))];
+}
+
+/**
+ * The same choices as one sentence, for pages about a single order. That order stays when the week or policy changes.
+ * The sentence stays on the page while a week is calculated, so the keyboard does not lose its place.
+ */
+export function ChoiceLine({ route, choice }: { route: Route; choice: OrderChoice | null }) {
   // An order this policy never picked is not forgotten: it comes back with a policy that does pick it.
-  const asked = route.order ?? order.id;
+  const asked = route.order ?? choice?.order.id ?? null;
   return (
     <form className="choice-line" aria-label="What to show" onSubmit={(event) => event.preventDefault()}>
-      <label className="wide">
+      <label>
         Order
-        <select value={order.id} onChange={(event) => choose(route, { order: event.target.value })}>
-          {days.map((day) => (
-            <optgroup key={day} label={`Day ${day}`}>
-              {orders
-                .filter((o) => o.orderDay === day)
-                .map((o) => (
-                  <option key={o.id} value={o.id}>
-                    {o.id}, {customer.get(o.customerId)!.name}, {cartons(o.lines.reduce((sum, l) => sum + l.quantity, 0))}
-                  </option>
-                ))}
-            </optgroup>
-          ))}
+        <select value={choice?.order.id} disabled={!choice} onChange={(event) => choose(route, { order: event.target.value })}>
+          {choice ? <Orders {...choice} /> : <option>{asked ?? "..."}</option>}
         </select>
       </label>
       <label>
@@ -98,6 +86,22 @@ export function ChoiceLine({
       </label>
     </form>
   );
+}
+
+function Orders({ scenario, orders }: OrderChoice) {
+  const customer = new Map(scenario.customers.map((c) => [c.id, c]));
+  const days = [...new Set(orders.map((o) => o.orderDay))];
+  return days.map((day) => (
+    <optgroup key={day} label={`Day ${day}`}>
+      {orders
+        .filter((o) => o.orderDay === day)
+        .map((o) => (
+          <option key={o.id} value={o.id}>
+            {o.id}, {customer.get(o.customerId)!.name}, {cartons(o.lines.reduce((sum, l) => sum + l.quantity, 0))}
+          </option>
+        ))}
+    </optgroup>
+  ));
 }
 
 /** Shown when the address asks for an order this page cannot show. */

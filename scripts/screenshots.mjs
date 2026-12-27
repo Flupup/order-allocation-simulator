@@ -51,7 +51,7 @@ if ("play-day3".includes(filter)) SHOTS.unshift({ name: "play-day3", hash: "#/si
 mkdirSync(folder, { recursive: true });
 const server = await preview({ preview: { port: 4199, strictPort: false }, base: "/order-allocation-simulator/", logLevel: "error" });
 const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "msedge" });
 const jobs = widths.split(",").flatMap((width) => SHOTS.map((shot) => ({ ...shot, width: Number(width) })));
 const run = async () => {
   for (let job = jobs.shift(); job; job = jobs.shift()) {

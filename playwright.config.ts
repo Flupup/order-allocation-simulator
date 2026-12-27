@@ -18,8 +18,9 @@ export default defineConfig({
   workers: 5,
   reporter: "line",
   forbidOnly: true,
+  expect: { timeout: 15_000 },
   // WebKit needs longer to step through a whole week frame by frame.
-  timeout: process.env.OTHER_BROWSERS ? 90_000 : 30_000,
+  timeout: process.env.OTHER_BROWSERS ? 90_000 : 60_000,
   use: { baseURL: `http://localhost:${PORT}/order-allocation-simulator/`, screenshot: "only-on-failure" },
   projects: process.env.OTHER_BROWSERS ? [...inBrowser("firefox"), ...inBrowser("webkit")] : WIDTHS.map(({ name, use }) => ({ name, use: { ...use, channel: process.env.BROWSER_CHANNEL ?? "msedge" } })),
   webServer: {

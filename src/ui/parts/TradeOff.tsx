@@ -56,10 +56,10 @@ function Chart({ kpis, width, step, className }: { kpis: KpiRow[]; width: number
             {t / 1_000_000}
           </text>
         ))}
-        <text x={PLOT.right} y={PLOT.bottom + 44} textAnchor="end" className="axis-name">
+        <text x={PLOT.right} y={PLOT.bottom + 44} textAnchor="end">
           Orders on time, in full (of {number(kpis[0]!.orders)})
         </text>
-        <text x={0} y={PLOT.top - 24} className="axis-name">
+        <text x={0} y={PLOT.top - 24}>
           Gross margin, Rp million
         </text>
         {kpis.map((k) => {

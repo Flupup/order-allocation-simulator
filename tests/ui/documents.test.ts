@@ -5,6 +5,7 @@ import { TIER_DISCOUNT_BPS, VOLUME_DISCOUNT_BPS, VOLUME_THRESHOLD, netUnitPrice 
 import { AISLES, BAYS, MAX_STOPS_PER_TOUR } from "../../src/engine/routing";
 import { simulate } from "../../src/engine/simulate";
 import { cartons, rupiah } from "../../src/ui/format";
+import { SAP_CONCEPTS } from "../../src/ui/wording";
 
 // The generated parts of the documents are checked by results:check and documents:check. These tests cover what was typed by hand.
 
@@ -43,6 +44,11 @@ describe("examples in the documents", () => {
 });
 
 describe("the documents hold together", () => {
+  it("process-mapping.md and the Method page name the same SAP concepts", () => {
+    const rows = read("docs/process-mapping.md").split("\n").filter((line) => line.startsWith("| "));
+    expect(rows.slice(1).map((row) => row.split("|").slice(1, 3).map((cell) => cell.trim()))).toEqual(SAP_CONCEPTS);
+  });
+
   it.each(files)("%s links only to files that exist", (file) => {
     const folder = file.includes("/") ? "docs/" : "";
     for (const [, target] of read(file).matchAll(/\]\(([^)#]+)\)/g)) expect(existsSync(folder + target!), target).toBe(true);

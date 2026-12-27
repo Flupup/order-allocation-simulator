@@ -31,7 +31,7 @@ export interface Batch extends Bin {
   quantity: number;
 }
 
-export interface OrderLine {
+interface OrderLine {
   lineNo: number;
   productId: string;
   quantity: number;
@@ -90,7 +90,7 @@ export interface PickTour {
   optimisedDistance: number;
 }
 
-export interface DocumentLine {
+interface DocumentLine {
   lineNo: number;
   quantity: number;
 }

@@ -2,19 +2,8 @@ import type { OverviewData } from "../../reporting/overview";
 import overview from "../overview.generated.json";
 import { ProcessDiagram } from "../parts/ProcessDiagram";
 import { DOCUMENTS } from "./documents";
-import { hrefFor } from "../route";
-import { CONDITION_NAME, limitExplained } from "../wording";
-
-const MAPPING: [string, string][] = [
-  ["Sales order", "SD sales order"],
-  ["Tier and volume discount", "SD pricing (condition technique)"],
-  ["Stock allocation, backorder", "Availability check (ATP), backorder processing"],
-  ["Delivery", "Outbound delivery"],
-  ["Picking", "EWM warehouse task and warehouse order"],
-  ["FIFO bin selection", "EWM stock removal strategy"],
-  ["Goods issue", "Post goods issue"],
-  ["Invoice", "SD billing document"],
-];
+import { hrefWithChoices } from "../route";
+import { CONDITION_NAME, SAP_CONCEPTS, limitExplained } from "../wording";
 
 const MEASURES: [string, string][] = [
   ["Fill rate", "Cartons shipped by the end, divided by cartons ordered."],
@@ -105,7 +94,7 @@ export default function Method() {
             </tr>
           </thead>
           <tbody>
-            {MAPPING.map(([step, concept]) => (
+            {SAP_CONCEPTS.map(([step, concept]) => (
               <tr key={step}>
                 <th scope="row">{step}</th>
                 <td>{concept}</td>
@@ -117,10 +106,10 @@ export default function Method() {
 
       <section className="behind">
         <h2>The papers behind it</h2>
-        <ul className="papers-list">
+        <ul>
           {DOCUMENTS.map(({ slug, title, about }) => (
             <li key={slug}>
-              <a href={hrefFor(`documents/${slug}`)}>{title}</a> {about}
+              <a href={hrefWithChoices(`documents/${slug}`)}>{title}</a> {about}
             </li>
           ))}
         </ul>

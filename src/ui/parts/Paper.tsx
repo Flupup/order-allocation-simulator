@@ -48,12 +48,17 @@ export function Show<T>({ loaded, what, children }: { loaded: Loaded<T>; what: s
       </p>
     );
   }
+  const tryAgain = () => {
+    // This button is about to disappear, so the keyboard moves to the page around it.
+    document.getElementById("content")?.focus({ preventScroll: true });
+    loaded.retry();
+  };
   return (
     <div className="failed" role="alert">
       <p>
-        <strong>We could not count {what}.</strong> A file did not arrive. Check the connection and try again.
+        <strong>We could not count {what}.</strong> Check the connection and try again. If that does not help, the fault is on our side.
       </p>
-      <button type="button" onClick={loaded.retry}>
+      <button type="button" onClick={tryAgain}>
         Try again
       </button>
     </div>

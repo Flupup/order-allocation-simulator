@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { expect, expectAccessible, expectNoSidewaysScroll, test } from "./support";
 
 const PAGES = [
@@ -7,7 +8,7 @@ const PAGES = [
   { name: "Order trace", hash: "#/trace", ready: "Ordered on day" },
   { name: "Method", hash: "#/method", ready: "In SAP terms" },
   { name: "Business decisions", hash: "#/documents/decisions", ready: "during peak demand" },
-  { name: "Results document", hash: "#/documents/results", ready: "Simulated" },
+  { name: "Results document", hash: "#/documents/results", ready: "Findings for peak season" },
   { name: "Unknown page", hash: "#/nowhere", ready: "Nothing on this shelf" },
 ];
 
@@ -110,20 +111,28 @@ test("the skip link jumps over the menu", async ({ page, browserName }) => {
 
 test("View SQL shows the query that ran", async ({ page }) => {
   await page.goto("");
-  await page.getByText("View SQL for the four policies").click();
-  await expect(page.getByLabel("SQL for the four policies")).toContainText("SELECT");
+  for (const [about, file] of [["the four policies", "kpi_by_policy"], ["the customer tiers", "service_by_tier"]]) {
+    await page.getByText(`View SQL for ${about}`).click();
+    const query = readFileSync(`src/reporting/queries/${file}.sql`, "utf8").replace(/\r/g, "").trim();
+    expect(await page.getByLabel(`SQL for ${about}`).textContent()).toBe(query);
+  }
   await expectNoSidewaysScroll(page);
 });
 
 test("Warehouse shows both routes for a chosen order, round by round", async ({ page }) => {
   await page.goto("#/warehouse");
   const order = page.getByRole("combobox", { name: "Order" });
-  await expect(page.getByRole("img", { name: /^Route in the order of the list/ })).toBeVisible();
-  const before = await page.getByRole("img", { name: /^Shortest route/ }).getAttribute("aria-label");
+  const listed = page.getByRole("img", { name: /^Route in the order of the list/ });
+  const shortest = page.getByRole("img", { name: /^Shortest route/ });
+  await expect(listed).toBeVisible();
 
-  await order.selectOption({ index: 5 });
-  await expect(page).toHaveURL(/order=SO/);
-  await expect(page.getByRole("img", { name: /^Shortest route/ })).not.toHaveAttribute("aria-label", before!);
+  // The same seven bins, in the order of the order lines and in the best order.
+  await order.selectOption("SO101");
+  await expect(page).toHaveURL(/order=SO101/);
+  await expect(listed).toHaveAccessibleName("Route in the order of the list: A04-09, A01-05, A04-08, A02-02, A02-09, A04-10, A03-10. 180 m.");
+  await expect(shortest).toHaveAccessibleName("Shortest route: A02-02, A02-09, A03-10, A04-10, A04-08, A04-09, A01-05. 84 m.");
+  await expect(page.locator("figure", { has: listed }).locator(".hand")).toHaveText("180 m");
+  await expect(page.locator("figure", { has: shortest }).locator(".hand")).toHaveText("84 m");
 
   await page.getByRole("combobox", { name: "when we serve" }).selectOption("key");
   await page.getByRole("combobox", { name: "in a" }).selectOption("normal");
@@ -131,6 +140,21 @@ test("Warehouse shows both routes for a chosen order, round by round", async ({ 
   await expect(page.getByText("Over the whole week the pickers walk")).toBeVisible();
   await expectNoSidewaysScroll(page);
 });
+
+for (const [path, ready] of [["warehouse", "Over the whole week"], ["trace", "Ordered on day"]]) {
+  test(`${path} keeps the keyboard where it is when the week changes`, async ({ page }) => {
+    await page.goto(`#/${path}`);
+    await expect(page.getByText(ready!)).toBeVisible();
+    const week = page.getByRole("combobox", { name: "in a" });
+    for (const condition of ["normal", "peak"]) {
+      await week.focus();
+      await week.selectOption(condition);
+      await expect(page).toHaveURL(new RegExp(`condition=${condition}`));
+      await expect(page.getByText(ready!)).toBeVisible();
+      await expect(week).toBeFocused();
+    }
+  });
+}
 
 for (const path of ["warehouse", "trace"]) {
   test(`${path} says so when the address names an order that does not exist`, async ({ page }) => {
@@ -141,6 +165,7 @@ for (const path of ["warehouse", "trace"]) {
   test(`${path} keeps following the same order when the policy changes`, async ({ page }) => {
     await page.goto(`#/${path}`);
     const order = page.getByRole("combobox", { name: "Order" });
+    await expect(order).toBeEnabled();
     const first = await order.inputValue();
     for (const policy of ["key", "proportional", "margin", "fcfs"]) {
       await page.getByRole("combobox", { name: "when we serve" }).selectOption(policy);
@@ -170,10 +195,14 @@ test("Order trace follows one order from reservation to invoice", async ({ page 
   await expectAccessible(page);
 });
 
-test("Method opens the project's documents", async ({ page }) => {
-  await page.goto("#/method");
+test("Method opens the project's documents, and the chosen week comes along", async ({ page }) => {
+  await page.goto("#/method?condition=normal&policy=margin");
   await page.getByRole("link", { name: "Business decisions" }).click();
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/decisions/i);
+  await expect(page.locator("#content")).toBeFocused();
+  await page.getByRole("link", { name: "Back to Method" }).click();
+  await page.getByRole("link", { name: "Simulate" }).click();
+  await expect(page.getByText("Day 1. Normal week, Highest margin first.")).toBeVisible();
 });
 
 test.describe("content security policy", () => {

@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { hrefFor } from "../route";
+import { hrefWithChoices } from "../route";
 import { ProcessDiagram } from "./ProcessDiagram";
 
 /** Shows the project's own documents. It knows only the Markdown they use, and never inserts raw HTML. */
@@ -35,7 +35,7 @@ function Block({ block, number }: { block: string; number: number }) {
   return (
     <p>
       {lines.map((line, i) => (
-        <span key={i} className="line">
+        <span key={i}>
           {inline(line)}{" "}
         </span>
       ))}
@@ -80,7 +80,7 @@ function inline(text: string): ReactNode[] {
     const link = /^\[([^\]]+)\]\(([\w-]+)\.md\)$/.exec(part);
     if (link) {
       return (
-        <a key={i} href={hrefFor(`documents/${link[2]}`)}>
+        <a key={i} href={hrefWithChoices(`documents/${link[2]}`)}>
           {link[1]!.replace(/\.md$/, "")}
         </a>
       );

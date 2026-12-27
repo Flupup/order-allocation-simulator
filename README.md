@@ -48,7 +48,7 @@ The process is sales order, pricing, stock allocation, backorder, picking, deliv
 
 ## How the numbers are checked
 
-- Five scenarios were calculated by hand before the simulator was run. All four policies must match them.
+- The expected results of five scenarios were calculated outside the code, before the simulator was run. All four policies must match them.
 - Every measure is calculated twice, in TypeScript and in SQL, and both must agree to the last carton and rupiah.
 - Random scenarios test rules such as "never pick more than the daily capacity" and "never invoice more than was shipped".
 - The figures in this file, in the results and on the overview page are written by scripts. The checks fail if they no longer match.

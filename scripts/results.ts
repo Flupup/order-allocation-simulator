@@ -4,16 +4,10 @@ import { VOLUME_THRESHOLD } from "../src/engine/pricing";
 import { POLICIES, type Policy } from "../src/engine/types";
 import { POLICY_NAMES } from "../src/reporting/database";
 import { EXTRA_PERCENT, testLimit, weekLimits, withMore, type LimitTest } from "../src/reporting/limits";
-import { limitExplained } from "../src/ui/wording";
+import { CONDITION_NAME, limitExplained } from "../src/ui/wording";
 import { SEEDS, count, isTop, kpis, kpisOf, listed, median, millions, nights, of, percent, signed, tier, writeBlocks, type Row } from "./shared";
 
-const CONDITION_NAMES: Record<Condition, string> = {
-  peak: "Peak season",
-  shortage: "Stock shortage",
-  normal: "Normal week",
-};
-const ORDERED_CONDITIONS = Object.keys(CONDITION_NAMES) as Condition[];
-if (ORDERED_CONDITIONS.length !== CONDITIONS.length) throw new Error("A condition is missing");
+const ORDERED_CONDITIONS = [...CONDITIONS].reverse();
 
 const MEASURES: { name: string; value: (r: Row) => number; format: (v: number) => string }[] = [
   { name: "Fill rate", value: (r) => r.fillRate, format: percent },
@@ -58,11 +52,11 @@ const demo: string[] = [];
 const range: string[] = [];
 for (const condition of ORDERED_CONDITIONS) {
   const own = kpis(condition, DEMO_SEED);
-  demo.push(`### ${CONDITION_NAMES[condition]}`, table((m, p) => m.format(m.value(own.find((r) => r.policy === p)!))));
+  demo.push(`### ${CONDITION_NAME[condition]}`, table((m, p) => m.format(m.value(own.find((r) => r.policy === p)!))));
 
   const runs = SEEDS.map((seed) => kpis(condition, seed));
   range.push(
-    `### ${CONDITION_NAMES[condition]}, 20 seeds`,
+    `### ${CONDITION_NAME[condition]}, 20 seeds`,
     table((m, p) => {
       const values = runs.map((rows) => m.value(rows.find((r) => r.policy === p)!));
       return `${m.format(median(values))} (${m.format(Math.min(...values))} to ${m.format(Math.max(...values))})`;
@@ -139,9 +133,9 @@ function limits(): string[] {
   const row = (cells: (string | number)[]) => `| ${cells.join(" | ")} |`;
   const seedHeader = ["Condition", "Picking only", "Stock only", "Both", "Neither", `${EXTRA_PERCENT}% more stock alone ships nothing extra`, `${EXTRA_PERCENT}% more picking capacity alone ships more`];
   return [
-    week.map((w) => `- **${CONDITION_NAMES[w.condition]}.** ${limitExplained(w)}`).join("\n"),
+    week.map((w) => `- **${CONDITION_NAME[w.condition]}.** ${limitExplained(w)}`).join("\n"),
     [
-      row(["Cartons", ...week.map((w) => CONDITION_NAMES[w.condition])]),
+      row(["Cartons", ...week.map((w) => CONDITION_NAME[w.condition])]),
       row(["---", ...week.map(() => "---")]),
       row(["Ordered", ...week.map((w) => count(w.ordered))]),
       row(["In stock over the week", ...week.map((w) => count(w.stock))]),
@@ -153,7 +147,7 @@ function limits(): string[] {
       row(["**Limit**", ...week.map((w) => `**${w.limit}**`)]),
     ].join("\n"),
     "The same test on the 20 other seeds. A seed counts only if the statement holds under all four policies.",
-    [row(seedHeader), row(seedHeader.map(() => "---")), ...week.map((w) => row([CONDITION_NAMES[w.condition], ...seeds[w.condition]]))].join("\n"),
+    [row(seedHeader), row(seedHeader.map(() => "---")), ...week.map((w) => row([CONDITION_NAME[w.condition], ...seeds[w.condition]]))].join("\n"),
     inPeak === SEEDS.length
       ? "Picking is the only limit of peak season in every seed."
       : `So picking is the usual limit of peak season, but not a certain one: it is the only limit in ${inPeak} of ${SEEDS.length} seeds. When stock happens to be scarcer, more pickers do not help.`,

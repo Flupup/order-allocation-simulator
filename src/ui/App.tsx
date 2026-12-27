@@ -1,6 +1,6 @@
 import { Component, Suspense, lazy, useEffect, useRef, type ReactNode } from "react";
 import Overview from "./pages/Overview";
-import { hrefFor, useRoute, type Route } from "./route";
+import { hrefFor, hrefWithChoices, useRoute, type Route } from "./route";
 
 const Simulate = lazy(() => import("./pages/Simulate"));
 const Warehouse = lazy(() => import("./pages/Warehouse"));
@@ -36,8 +36,6 @@ function Page({ route }: { route: Route }) {
 
 export function App() {
   const route = useRoute();
-  // Choices travel along, so the week chosen on one page is the week shown on the next.
-  const choices = window.location.hash.split("?")[1];
   const section = route.path.startsWith("documents/") ? "method" : route.path;
   const content = useRef<HTMLDivElement>(null);
   const firstPage = useRef(true);
@@ -69,7 +67,7 @@ export function App() {
           <ul>
           {PAGES.map(({ path, name }) => (
             <li key={path}>
-              <a href={hrefFor(path) + (choices ? `?${choices}` : "")} aria-current={path === section ? "page" : undefined}>
+              <a href={hrefWithChoices(path)} aria-current={path === section ? "page" : undefined}>
                 {name}
               </a>
             </li>

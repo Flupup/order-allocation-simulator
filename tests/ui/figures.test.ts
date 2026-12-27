@@ -2,7 +2,7 @@ import { readFileSync, readdirSync } from "node:fs";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import initSqlJs from "sql.js";
-import { afterAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { CONDITIONS } from "../../src/data/generate";
 import { binCode, binPoint } from "../../src/engine/routing";
 import { POLICIES, type Policy, type Tier } from "../../src/engine/types";
@@ -171,6 +171,10 @@ describe("addresses", () => {
 });
 
 describe("text", () => {
+  // Links between documents read the chosen week from the address.
+  beforeAll(() => void vi.stubGlobal("window", { location: { hash: "#/documents/results" } }));
+  afterAll(() => void vi.unstubAllGlobals());
+
   it.each(DOCUMENTS)("$title is fully rendered, and links only to documents that exist", ({ text }) => {
     const html = renderToStaticMarkup(createElement(Markdown, { text }));
     const words = html.replace(/<[^>]*>/g, " ");

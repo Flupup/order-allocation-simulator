@@ -6,7 +6,7 @@ export type StepKind = "receive" | "orders" | "pick" | "load" | "note";
 
 const STEP_MS: Record<StepKind, number> = { receive: 3000, orders: 1800, pick: 3400, load: 1500, note: 2000 };
 
-export interface Step {
+interface Step {
   kind: StepKind;
   start: number;
   end: number;
@@ -56,7 +56,7 @@ const total = <T>(items: T[], value: (item: T) => number) => items.reduce((sum, 
 const linesOf = (o: { lines: { quantity: number }[] }) => total(o.lines, (l) => l.quantity);
 
 /** One shop per tier: the one with the most orders, so the choice does not depend on how it was served. */
-export function representativeShops({ customers, orders }: Scenario): string[] {
+function representativeShops({ customers, orders }: Scenario): string[] {
   const orderCount = (id: string) => orders.filter((o) => o.customerId === id).length;
   return TIERS.flatMap((tier) => {
     const [first, ...others] = customers.filter((c) => c.tier === tier);

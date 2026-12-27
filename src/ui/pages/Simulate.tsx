@@ -131,7 +131,7 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
             </button>
           )}
         </div>
-        <p className="scale">
+        <p>
           The shops are the busiest of each tier. On the racks, one drawn carton stands for up to{" "}
           {CARTONS_PER_BOX}. Cartons on the move only show that something moves. The numbers cover all{" "}
           {result.scenario.orders.length} orders.

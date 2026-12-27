@@ -13,7 +13,7 @@ const browserClock: Clock = {
 
 export type Speed = 1 | 2;
 
-export interface Playback {
+interface Playback {
   /** Milliseconds into the timeline. */
   time: number;
   playing: boolean;
@@ -22,8 +22,6 @@ export interface Playback {
 
 /** After a hiccup the week carries on where it was, it does not jump ahead. */
 const LONGEST_FRAME = 250;
-
-export type Player = ReturnType<typeof createPlayer>;
 
 /** Moves one number, the time, from 0 to the end. What that moment looks like is decided elsewhere. */
 export function createPlayer(duration: number, clock: Clock = browserClock) {

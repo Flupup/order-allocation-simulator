@@ -1,4 +1,4 @@
-// Runs every check. The build comes first because the browser tests need it, everything else runs side by side.
+// Runs every check. The build comes first because the browser tests need it.
 import { spawn } from "node:child_process";
 import { stripVTControlCharacters } from "node:util";
 
@@ -11,8 +11,9 @@ const STAGES = [
     "results document": "npm run results:check",
     "README and UAT": "npm run documents:check",
     "overview figures": "npm run overview:check",
-    "browser tests": "npm run test:e2e",
   },
+  // On their own, because they wait for things to appear and a busy computer makes them wait too long.
+  { "browser tests": "npm run test:e2e" },
 ];
 
 const run = (name, command) =>

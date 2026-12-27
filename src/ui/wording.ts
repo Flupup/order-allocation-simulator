@@ -122,3 +122,14 @@ export function weekVerdict(kpi: KpiRow, tiers: TierRow[]): string {
   return `${number(late)} ${late === 1 ? "order" : "orders"} late or short`;
 }
 
+/** The same pairs as in docs/process-mapping.md. */
+export const SAP_CONCEPTS: [string, string][] = [
+  ["Sales order", "SD sales order"],
+  ["Tier and volume discount", "SD pricing (condition technique)"],
+  ["Stock allocation, backorder", "Availability check (ATP), backorder processing"],
+  ["Delivery", "Outbound delivery"],
+  ["Picking", "EWM warehouse task and warehouse order"],
+  ["FIFO bin selection", "EWM stock removal strategy"],
+  ["Goods issue", "Post goods issue"],
+  ["Invoice", "SD billing document"],
+];

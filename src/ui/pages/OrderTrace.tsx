@@ -1,34 +1,40 @@
-import type { Order } from "../../engine/types";
+import type { Order, Scenario } from "../../engine/types";
 import { REPORTS, type OrderTraceRow } from "../../reporting/reports";
 import type { ConditionResult } from "../../reporting/run";
 import { useReport, useSimulation } from "../data";
 import { cartons, number, rupiah } from "../format";
-import { ChoiceLine, OtherOrder } from "../parts/Choices";
+import { ChoiceLine, OtherOrder, type OrderChoice } from "../parts/Choices";
 import { Hand, Show, Stamp, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
 
 export default function OrderTrace({ route }: { route: Route }) {
+  const week = useSimulation(route.condition);
+  const choice = week.status === "ready" ? choiceOf(route, week.value) : null;
   return (
     <main className="trace">
       <h1>Follow one order</h1>
-      <Show loaded={useSimulation(route.condition)} what="300 orders">
-        {(result) => <Trace route={route} result={result} />}
+      <ChoiceLine route={route} choice={choice} />
+      <Show loaded={week} what="300 orders">
+        {({ scenario }) => <Trace route={route} scenario={scenario} order={choice!.order} />}
       </Show>
     </main>
   );
 }
 
-function Trace({ route, result: { scenario, results } }: { route: Route; result: ConditionResult }) {
+/** Starts with the order that came in the most pieces: it shows every step, backorders included. */
+function choiceOf(route: Route, { scenario, results }: ConditionResult): OrderChoice {
+  const { orders } = scenario;
   const { shipments } = results.find((r) => r.policy === route.policy)!;
   const deliveries = (o: Order) => shipments.filter((s) => s.orderId === o.id).length;
-  // Start with the order that came in the most pieces: it shows every step, backorders included.
-  const mostPieces = scenario.orders.reduce((best, o) => (deliveries(o) > deliveries(best) ? o : best));
-  const order = scenario.orders.find((o) => o.id === route.order) ?? mostPieces;
+  const mostPieces = orders.reduce((best, o) => (deliveries(o) > deliveries(best) ? o : best));
+  return { scenario, orders, order: orders.find((o) => o.id === route.order) ?? mostPieces };
+}
+
+function Trace({ route, scenario, order }: { route: Route; scenario: Scenario; order: Order }) {
   const customer = scenario.customers.find((c) => c.id === order.customerId)!;
   const trace = useReport(route.condition, "orderTrace", { policy: route.policy, order: order.id });
   return (
     <>
-      <ChoiceLine route={route} scenario={scenario} orders={scenario.orders} order={order} />
       <OtherOrder asked={route.order} scenario={scenario} shown={order} />
       <Show loaded={trace} what={order.id}>
         {(rows) => {

@@ -3,7 +3,7 @@ import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
 
-/** The site loads its own files and nothing else. WebAssembly is allowed because SQLite needs it. */
+/** The site loads its own files and nothing else. WebAssembly is for SQLite: some browsers hold the worker to the rules of the page. */
 const POLICY = [
   "default-src 'none'",
   "script-src 'self' 'wasm-unsafe-eval'",

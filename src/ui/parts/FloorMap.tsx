@@ -1,15 +1,15 @@
-import { AISLES, AISLE_SPACING_M, BAYS, binCode, binPoint, type Point } from "../../engine/routing";
+import { AISLES, AISLE_LENGTH_M, AISLE_SPACING_M, BAYS, binCode, binPoint, type Point } from "../../engine/routing";
 import { parseBin, walkPath } from "../walkPath";
 
 /** Pixels per metre, and the space around the racks. */
 const M = 20;
 const MARGIN = { left: 40, top: 58 };
 const WIDTH = MARGIN.left + (AISLES - 1) * AISLE_SPACING_M * M + 70;
-const HEIGHT = MARGIN.top + 22 * M + 46;
+const HEIGHT = MARGIN.top + AISLE_LENGTH_M * M + 46;
 
 /** The front of the warehouse is at the bottom, as on the floor plan by the door. */
 const px = (x: number) => MARGIN.left + x * M;
-const py = (y: number) => MARGIN.top + (22 - y) * M;
+const py = (y: number) => MARGIN.top + (AISLE_LENGTH_M - y) * M;
 
 /** Walking out and back in the same aisle would draw one line on top of the other, so each direction keeps to its side. */
 const SIDE = 0.32;
@@ -56,7 +56,7 @@ export function FloorMap({ stops, kind, label }: FloorMapProps) {
     <svg className={`floor-map ${kind}`} viewBox={`0 0 ${WIDTH} ${HEIGHT}`} role="img" aria-label={label}>
       <path d={`M3 3H${WIDTH - 3}V${HEIGHT - 3}H3z`} className="map-wall" />
       <path d={`M${px(-1.15)} ${py(0) - 14}h46v28h-46z`} className="door" />
-      <text x={px(-1.15)} y={py(0) + 32} className="door-name">
+      <text x={px(-1.15)} y={py(0) + 32}>
         Start and finish
       </text>
       {Array.from({ length: AISLES }, (_, i) => i + 1).map((aisle) => (

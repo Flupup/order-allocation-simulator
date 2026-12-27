@@ -1,21 +1,24 @@
 import { useState } from "react";
 import { binCode } from "../../engine/routing";
-import type { PickTour } from "../../engine/types";
+import type { Order, PickTour } from "../../engine/types";
 import { REPORTS, type OrderWalkRow } from "../../reporting/reports";
 import type { ConditionResult } from "../../reporting/run";
 import { useReport, useSimulation, type Loaded } from "../data";
 import { cartons, kilometres, metres, percent } from "../format";
-import { ChoiceLine, OtherOrder } from "../parts/Choices";
+import { ChoiceLine, OtherOrder, type OrderChoice } from "../parts/Choices";
 import { FloorMap } from "../parts/FloorMap";
 import { Hand, Show, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
 
 export default function Warehouse({ route }: { route: Route }) {
+  const week = useSimulation(route.condition);
+  const choice = week.status === "ready" ? choiceOf(route, week.value) : null;
   return (
     <main className="warehouse">
       <h1>The long way and the short way</h1>
-      <Show loaded={useSimulation(route.condition)} what="the pick tours">
-        {(result) => <Walk route={route} result={result} />}
+      <ChoiceLine route={route} choice={choice} />
+      <Show loaded={week} what="the pick tours">
+        {(result) => <Walk route={route} result={result} order={choice!.order} />}
       </Show>
     </main>
   );
@@ -23,12 +26,17 @@ export default function Warehouse({ route }: { route: Route }) {
 
 const saved = (t: PickTour) => t.baselineDistance - t.optimisedDistance;
 
-function Walk({ route, result: { scenario, results } }: { route: Route; result: ConditionResult }) {
-  const { tours, picks } = results.find((r) => r.policy === route.policy)!;
+/** Only orders that were picked have a route. The one that saves the most comes first. */
+function choiceOf(route: Route, { scenario, results }: ConditionResult): OrderChoice {
+  const { tours } = results.find((r) => r.policy === route.policy)!;
   const picked = new Set(tours.map((t) => t.orderId));
   const orders = scenario.orders.filter((o) => picked.has(o.id));
   const mostSaved = tours.reduce((best, t) => (saved(t) > saved(best) ? t : best));
-  const order = orders.find((o) => o.id === route.order) ?? orders.find((o) => o.id === mostSaved.orderId)!;
+  return { scenario, orders, order: orders.find((o) => o.id === route.order) ?? orders.find((o) => o.id === mostSaved.orderId)! };
+}
+
+function Walk({ route, result: { scenario, results }, order }: { route: Route; result: ConditionResult; order: Order }) {
+  const { tours, picks } = results.find((r) => r.policy === route.policy)!;
   const own = tours.filter((t) => t.orderId === order.id);
   const longest = own.reduce((best, t) => (saved(t) > saved(best) ? t : best));
 
@@ -48,7 +56,6 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
 
   return (
     <>
-      <ChoiceLine route={route} scenario={scenario} orders={orders} order={order} />
       <OtherOrder asked={route.order} scenario={scenario} shown={order} />
       {own.length > 1 && (
         <fieldset className="tours">

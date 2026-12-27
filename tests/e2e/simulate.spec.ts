@@ -62,7 +62,7 @@ test("the normal week ends with everyone served, and blames nobody", async ({ pa
 });
 
 test.describe("when the database file does not arrive", () => {
-  test.use({ allowedErrors: [/Failed to load resource/] });
+  test.use({ allowedErrors: [/Failed to load resource|The calculation failed/] });
 
   test("the page says so, and trying again works", async ({ page, context }) => {
     await context.route("**/*.wasm", (route) => route.abort());
@@ -73,8 +73,29 @@ test.describe("when the database file does not arrive", () => {
     await expectAccessible(page);
     await context.unroute("**/*.wasm");
     await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(page.locator("#content")).toBeFocused();
     await expect(page.getByRole("region", { name: /Peak season/ })).toContainText("178 of 300 orders");
   });
+
+  test("the same goes for the calculation itself", async ({ page, context }) => {
+    await context.route("**/worker-*.js", (route) => route.abort());
+    await page.goto("#/trace");
+    const alert = page.getByRole("alert");
+    await expect(alert).toContainText("We could not count");
+    await context.unroute("**/worker-*.js");
+    await alert.getByRole("button", { name: "Try again" }).click();
+    await expect(page.getByText("Ordered on day")).toBeVisible();
+  });
+});
+
+test("the delivery note tells what each shop waited for and got", async ({ page }) => {
+  await page.goto("#/simulate?policy=key");
+  for (let day = 1; day <= 3; day++) await page.getByRole("button", { name: "Next day" }).click();
+  const row = (name: string) => page.locator(".delivery-note").getByRole("row", { name });
+  await expect(row("Dizzy Teapot Supermarket")).toHaveText(/1,3881,388$/);
+  await expect(row("Yawning Goat Mart")).toHaveText(/644147$/);
+  await expect(row("Warung Late Again")).toHaveText(/2610$/);
+  await expect(row("All shops together")).toHaveText(/10,5733,928$/);
 });
 
 test("a slow connection shows a waiting line, not an empty page", async ({ page, context }) => {

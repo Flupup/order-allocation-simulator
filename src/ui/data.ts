@@ -75,7 +75,10 @@ function useAnswer<T>(question: Question): Loaded<T> {
     const show = (loaded: Loaded<T>) => current && setState({ key, attempt, loaded });
     ask(JSON.parse(key) as Question).then(
       (value) => show({ status: "ready", value: value as T }),
-      () => show({ status: "failed", retry }),
+      (reason: unknown) => {
+        console.error("The calculation failed:", reason);
+        show({ status: "failed", retry });
+      },
     );
     return () => {
       current = false;

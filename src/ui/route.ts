@@ -30,6 +30,12 @@ export function hrefFor(path: string, choices: Partial<Omit<Route, "path">> = {}
   return `#/${path}${query && `?${query}`}`;
 }
 
+/** A link that takes the choices along, so the week chosen on one page is the week shown on the next. */
+export function hrefWithChoices(path: string): string {
+  const query = window.location.hash.split("?")[1];
+  return `#/${path}${query ? `?${query}` : ""}`;
+}
+
 /** Changes a choice without adding a step to the browser history. */
 export function choose(route: Route, change: Partial<Route>) {
   const { path, ...choices } = { ...route, ...change };

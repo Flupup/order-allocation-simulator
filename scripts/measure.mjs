@@ -6,7 +6,7 @@ import { preview } from "vite";
 const PLAY_SECONDS = 18;
 const server = await preview({ preview: { port: 4211 }, base: "/order-allocation-simulator/", logLevel: "error" });
 const url = server.resolvedUrls.local[0];
-const browser = await chromium.launch({ channel: "msedge" });
+const browser = await chromium.launch({ channel: process.env.BROWSER_CHANNEL ?? "msedge" });
 
 async function phone() {
   const context = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 2.625, isMobile: true, hasTouch: true });
