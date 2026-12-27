@@ -1,18 +1,22 @@
 # Results
 
-All data is simulated. The main dataset has 300 orders from 30 fictional customers over five days, simulated for six days. It was generated once with seed 2027 and not changed afterwards. Money excludes tax, and "m" means million.
+All data is simulated. The main dataset has 300 orders from 30 fictional customers over five days, simulated for six days. It uses seed 2027. Money excludes tax, and "m" means million.
 
 ## Findings for peak season
 
-**1. No policy ships more than another.** All four policies end with a fill rate of 80.0%. The policy decides who gets the goods, not how many there are.
+<!-- findings:start -->
 
-**2. The money and the promises point in opposite directions.** "Highest margin first" earns the most gross margin, Rp 787.4 m against Rp 737.7 m for "First come, first served". It also delivers only 28.7% of orders on time and in full, against 59.3%.
+**1. No policy ships more than another.** All four end with a fill rate of 80.0%. In this dataset the pickers set that limit: they work at full capacity every day, and 2,600 cartons that were allocated are still in the racks at the end. The capacity is an assumption of the peak season condition. The policy only decides who gets the cartons that leave.
 
-**3. Protecting Key customers is paid for by Small ones.** "Key customers first" lifts the Key fill rate to 90.2%, up from 77.0% under "First come, first served". Small customers drop from 81.6% to 19.2%, and at least one customer receives nothing. It also earns the lowest margin, Rp 707.1 m, because Key customers have the largest discount.
+**2. The extra margin costs punctuality.** "Highest margin first" earns Rp 787.4 m gross margin, against Rp 737.7 m for "First come, first served". It delivers 28.7% of orders on time and in full, against 59.3%.
 
-**4. A confirmed carton can still arrive too late.** Allocations are final, but the picking queue is ranked again every day. Under "Key customers first", a carton reserved for a Small customer waits 4.36 nights on average before it is picked or the simulation ends. Under "First come, first served" it waits 0.95 nights.
+**3. Protecting Key customers is paid for by Small ones.** "Key customers first" lifts the Key fill rate to 90.2%, from 77.0% under "First come, first served". Small customers drop from 81.6% to 19.2%, and at least one customer receives nothing. It also earns the lowest margin, Rp 707.1 m, mainly because Key customers get the largest tier discount and all of the volume discounts.
 
-**5. The policy changes how far pickers walk.** The shortest possible routes add up to 21.8 km under "Highest margin first" and 16.5 km under "First come, first served". Ranking by margin splits orders over more days, so the same order is visited more often. Compared with walking in order line sequence, the shortest route saves 23.2% under "First come, first served" and 10.8% under "Highest margin first".
+**4. A confirmed carton can still arrive too late.** Allocations are final, but the picking queue is ranked again every day. Under "Key customers first", a carton reserved for a Small customer stays in the racks for 4.36 nights on average. Under "First come, first served" it stays 0.95 nights.
+
+**5. The policy changes how far pickers walk.** The shortest possible routes add up to 21.8 km under "Highest margin first" and 16.5 km under "First come, first served". Ranking by margin splits orders over more days, so pickers go back for the same order more often. Compared with walking in order line sequence, the shortest route saves 23.2% under "First come, first served" and 10.8% under "Highest margin first".
+
+<!-- findings:end -->
 
 ## Is this just one lucky dataset?
 

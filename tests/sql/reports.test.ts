@@ -10,6 +10,7 @@ import { REPORTS, runReport } from "../../src/reporting/reports";
 import { runCondition, type ConditionRun } from "../../src/reporting/run";
 
 const sql = await initSqlJs();
+const cartons = (items: { quantity: number }[]) => items.reduce((sum, { quantity }) => sum + quantity, 0);
 
 const goldenRun = (scenario: Scenario): ConditionRun => {
   const results = POLICIES.map((policy) => simulate(scenario, policy));
@@ -41,57 +42,80 @@ describe.each(RUNS)("SQL equals TypeScript, %s", (_, { scenario, results, db }) 
   });
 
   it("worst-served customers", () => {
-    const rows = runReport(db, REPORTS.worstServed);
-    for (const r of results) {
-      const own = rows.filter((row) => row.policy === r.policy);
-      const kpis = calculateKpis(scenario, r);
-      expect(own).toHaveLength(Math.min(5, new Set(scenario.orders.map((o) => o.customerId)).size));
-      expect(own[0]).toMatchObject({ customerId: kpis.worstCustomerId, fillRate: kpis.worstCustomerFillRate });
-      expect(own.map((row) => row.fillRate)).toEqual(own.map((row) => row.fillRate).sort((a, b) => a - b));
-    }
+    const expected = results.flatMap((r) =>
+      scenario.customers
+        .map(({ id, name, tier }) => {
+          const own = r.lines.filter((l) => l.customerId === id);
+          const orderIds = new Set(own.map((l) => l.orderId));
+          const orderedCartons = cartons(own);
+          const shippedCartons = cartons(r.shipments.filter((s) => orderIds.has(s.orderId)).flatMap((s) => s.lines));
+          const fillRate = shippedCartons / orderedCartons;
+          return { customerId: id, customerName: name, tier, orders: orderIds.size, orderedCartons, shippedCartons, fillRate };
+        })
+        .filter((row) => row.orders > 0)
+        .sort((x, y) => x.fillRate - y.fillRate || (x.customerId < y.customerId ? -1 : 1))
+        .slice(0, 5)
+        .map((row, i) => ({ policy: r.policy, position: i + 1, ...row })),
+    );
+    expect(runReport(db, REPORTS.worstServed)).toEqual(expected);
   });
 
-  it("orders, picks, shipments and invoices reconcile, with prices calculated again in SQL", () => {
-    for (const [i, row] of runReport(db, REPORTS.reconciliation).entries()) {
-      const kpis = calculateKpis(scenario, results[i]!);
-      expect(row).toEqual({
-        policy: results[i]!.policy,
-        orderedCartons: kpis.orderedCartons,
-        pickedCartons: kpis.shippedCartons,
-        shippedCartons: kpis.shippedCartons,
-        invoicedCartons: kpis.shippedCartons,
-        invoicedAmount: kpis.revenue,
-        expectedAmount: kpis.revenue,
-        orderLines: results[i]!.lines.length,
-        linesWithDifferences: 0,
-      });
-    }
+  it("orders, picks, shipments and invoices reconcile", () => {
+    const expected = results.map((r) => {
+      const { orderedCartons, shippedCartons, revenue } = calculateKpis(scenario, r);
+      return {
+        policy: r.policy,
+        orderedCartons,
+        pickedCartons: shippedCartons,
+        shippedCartons,
+        invoicedCartons: shippedCartons,
+        invoicedAmount: revenue,
+        expectedAmount: revenue,
+        deliveryLines: r.shipments.flatMap((s) => s.lines).length,
+        differences: 0,
+      };
+    });
+    expect(runReport(db, REPORTS.reconciliation)).toEqual(expected);
   });
 
-  it("daily backorders end at the KPI values", () => {
-    const rows = runReport(db, REPORTS.dailyBackorder);
-    expect(rows).toHaveLength(results.length * scenario.days);
-    for (const r of results) {
-      const kpis = calculateKpis(scenario, r);
-      const own = rows.filter((row) => row.policy === r.policy);
-      expect(own.at(-1)).toMatchObject({
-        day: scenario.days,
-        waitingForStock: kpis.waitingForStock,
-        waitingForPicking: kpis.waitingForPicking,
-        backorderCartons: kpis.backorderCartons,
+  it("daily backorders, every day", () => {
+    const expected = results.flatMap((r) => {
+      const upTo = (day: number) => ({
+        ordered: cartons(r.lines.filter((l) => l.orderDay <= day)),
+        allocated: cartons(r.allocations.filter((x) => x.day <= day)),
+        shipped: cartons(r.shipments.filter((s) => s.day <= day).flatMap((s) => s.lines)),
       });
-      for (const row of own) {
-        const shipped = r.shipments.filter((s) => s.day === row.day).flatMap((s) => s.lines);
-        expect(row.shippedCartons).toBe(shipped.reduce((sum, l) => sum + l.quantity, 0));
-      }
-    }
+      return Array.from({ length: scenario.days }, (_, i) => {
+        const before = upTo(i);
+        const now = upTo(i + 1);
+        return {
+          policy: r.policy,
+          day: i + 1,
+          orderedCartons: now.ordered - before.ordered,
+          allocatedCartons: now.allocated - before.allocated,
+          shippedCartons: now.shipped - before.shipped,
+          waitingForStock: now.ordered - now.allocated,
+          waitingForPicking: now.allocated - now.shipped,
+          backorderCartons: now.ordered - now.shipped,
+        };
+      });
+    });
+    expect(runReport(db, REPORTS.dailyBackorder)).toEqual(expected);
   });
 });
 
-it("the reconciliation report notices a wrong invoice", () => {
-  const { db } = goldenRun(GOLDEN.S3);
-  db.exec("UPDATE invoice_line SET amount = amount + 1 WHERE policy_id = 'key' AND invoice_id = 'INV-A-1'");
-  const rows = runReport(db, REPORTS.reconciliation);
-  expect(rows.map((r) => r.linesWithDifferences)).toEqual([0, 1, 0, 0]);
-  db.close();
+describe("the reconciliation report notices", () => {
+  it.each([
+    ["a wrong amount", "UPDATE invoice_line SET amount = amount + 1 WHERE policy_id = 'key' AND invoice_id = 'INV-A-1'", 1],
+    ["cartons invoiced on the wrong delivery", "UPDATE invoice_line SET quantity = 50, amount = 4753000 WHERE policy_id = 'key'", 2],
+    ["an invoice on the wrong day", "UPDATE invoice SET day = 1 WHERE policy_id = 'key' AND invoice_id = 'INV-A-3'", 2],
+    ["an invoice line nobody ordered", "INSERT INTO invoice_line VALUES ('key', 'INV-A-1', 99, 500, 100000, 50000000)", 1],
+    ["more cartons than ordered", "UPDATE sales_order_line SET quantity = 99", 1],
+  ])("%s", (_, change, differences) => {
+    const { db } = goldenRun(GOLDEN.S3);
+    db.exec(change);
+    const row = runReport(db, REPORTS.reconciliation).find((r) => r.policy === "key")!;
+    expect(row.differences).toBe(differences);
+    db.close();
+  });
 });

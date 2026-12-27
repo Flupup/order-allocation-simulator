@@ -2,6 +2,7 @@
 import { readFileSync, writeFileSync } from "node:fs";
 import { CONDITIONS, DEMO_SEED, generateScenario, type Condition } from "../src/data/generate";
 import { calculateKpis, calculateTierKpis, type Kpis, type TierKpis } from "../src/engine/kpis";
+import { VOLUME_THRESHOLD } from "../src/engine/pricing";
 import { simulate } from "../src/engine/simulate";
 import { POLICIES, type Policy } from "../src/engine/types";
 import { POLICY_NAMES } from "../src/reporting/database";
@@ -100,20 +101,50 @@ for (const condition of ORDERED_CONDITIONS) {
   );
 }
 
+const TIER_OF = new Map(generateScenario("peak").customers.map((c) => [c.id, c.tier]));
+
+function findings(rows: Row[]): string {
+  const r = Object.fromEntries(rows.map((row) => [row.policy, row])) as Record<Policy, Row>;
+  const fill = (policy: Policy, name: string) => percent(tier(name)(r[policy]).fillRate);
+  const delay = (policy: Policy) => nights(tier("Small")(r[policy]).averagePickingDelay);
+  const km = (policy: Policy) => `${(r[policy].optimisedDistance / 1000).toFixed(1)} km`;
+
+  // The sentences below only hold while these facts do.
+  const facts = {
+    "every policy ships the same": new Set(rows.map((row) => row.shippedCartons)).size === 1,
+    "picking is full, with allocated cartons left over": rows.every((row) => row.waitingForPicking > 0),
+    "margin first earns most and is late more often": isTop(rows, "margin", (x) => x.grossMargin) && r.margin.otif < r.fcfs.otif,
+    "key first serves Key best, Small worst, and earns least":
+      isTop(rows, "key", (x) => tier("Key")(x).fillRate) &&
+      isTop(rows, "key", (x) => -tier("Small")(x).fillRate) &&
+      isTop(rows, "key", (x) => -x.grossMargin),
+    "only Key customers order enough for the volume discount": generateScenario("peak").orders.every(
+      (o) => TIER_OF.get(o.customerId) === "Key" || o.lines.every((l) => l.quantity < VOLUME_THRESHOLD),
+    ),
+    "a customer gets nothing under key first": r.key.worstCustomerFillRate === 0,
+    "key first delays Small customers": delay("key") > delay("fcfs"),
+    "margin first walks further and saves less":
+      r.margin.optimisedDistance > r.fcfs.optimisedDistance && r.margin.distanceSaved < r.fcfs.distanceSaved,
+  };
+  for (const [fact, holds] of Object.entries(facts)) if (!holds) throw new Error(`No longer true: ${fact}`);
+
+  return [
+    `**1. No policy ships more than another.** All four end with a fill rate of ${percent(r.fcfs.fillRate)}. In this dataset the pickers set that limit: they work at full capacity every day, and ${count(r.fcfs.waitingForPicking)} cartons that were allocated are still in the racks at the end. The capacity is an assumption of the peak season condition. The policy only decides who gets the cartons that leave.`,
+    `**2. The extra margin costs punctuality.** "Highest margin first" earns ${millions(r.margin.grossMargin)} gross margin, against ${millions(r.fcfs.grossMargin)} for "First come, first served". It delivers ${percent(r.margin.otif)} of orders on time and in full, against ${percent(r.fcfs.otif)}.`,
+    `**3. Protecting Key customers is paid for by Small ones.** "Key customers first" lifts the Key fill rate to ${fill("key", "Key")}, from ${fill("fcfs", "Key")} under "First come, first served". Small customers drop from ${fill("fcfs", "Small")} to ${fill("key", "Small")}, and at least one customer receives nothing. It also earns the lowest margin, ${millions(r.key.grossMargin)}, mainly because Key customers get the largest tier discount and all of the volume discounts.`,
+    `**4. A confirmed carton can still arrive too late.** Allocations are final, but the picking queue is ranked again every day. Under "Key customers first", a carton reserved for a Small customer stays in the racks for ${delay("key")} nights on average. Under "First come, first served" it stays ${delay("fcfs")} nights.`,
+    `**5. The policy changes how far pickers walk.** The shortest possible routes add up to ${km("margin")} under "Highest margin first" and ${km("fcfs")} under "First come, first served". Ranking by margin splits orders over more days, so pickers go back for the same order more often. Compared with walking in order line sequence, the shortest route saves ${percent(r.fcfs.distanceSaved)} under "First come, first served" and ${percent(r.margin.distanceSaved)} under "Highest margin first".`,
+  ].join("\n\n");
+}
+
+const found = [findings(kpis("peak", DEMO_SEED))];
+
 let text = readFileSync(FILE, "utf8");
-for (const [name, lines] of Object.entries({ demo, consistency, range })) {
+for (const [name, lines] of Object.entries({ findings: found, demo, consistency, range })) {
   const block = new RegExp(`(<!-- ${name}:start -->\n)[^]*?(<!-- ${name}:end -->)`);
   if (!block.test(text)) throw new Error(`${FILE} has no ${name} block`);
   text = text.replace(block, (_, start: string, end: string) => `${start}\n${lines.join("\n\n")}\n\n${end}`);
 }
-/** Every figure quoted in the text must also be in the generated tables. */
-const tables = [...demo, ...consistency, ...range].join("\n");
-const prose = text.replace(/<!-- (\w+):start -->[^]*?<!-- \1:end -->/g, "");
-const quoted = prose.match(/Rp [\d,.]+ m|[\d.]+%|[\d.]+(?= nights)|[\d.]+ km/g) ?? [];
-const unknown = quoted.filter((figure) => !tables.includes(` ${figure} `));
-if (unknown.length > 0) throw new Error(`Figures in the text that are not in the tables: ${unknown.join(", ")}`);
-console.log(`${quoted.length} figures in the text found in the tables`);
-
 if (process.argv.includes("--check")) {
   if (text !== readFileSync(FILE, "utf8")) throw new Error(`${FILE} is out of date. Run npm run results`);
   console.log(`${FILE} matches the current output`);

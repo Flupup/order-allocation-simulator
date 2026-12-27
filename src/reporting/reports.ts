@@ -30,8 +30,9 @@ export interface ReconciliationRow {
   invoicedCartons: number;
   invoicedAmount: number;
   expectedAmount: number;
-  orderLines: number;
-  linesWithDifferences: number;
+  /** Order lines delivered, counted once per delivery day. */
+  deliveryLines: number;
+  differences: number;
 }
 
 export interface DailyBackorderRow {

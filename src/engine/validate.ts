@@ -27,7 +27,7 @@ export function validateScenario(scenario: Scenario): void {
     check(customerIds.has(o.customerId), `${o.id} has unknown customer ${o.customerId}`);
     check(o.lines.length > 0, `${o.id} has no lines`);
     check(new Set(o.lines.map((l) => l.lineNo)).size === o.lines.length, `${o.id} repeats a line number`);
-    whole(`${o.id} order day`, o.orderDay, 1);
+    whole(`${o.id} order day`, o.orderDay, 1, days);
     whole(`${o.id} requested day`, o.requestedDay, o.orderDay);
     for (const l of o.lines) {
       check(productIds.has(l.productId), `${o.id} has unknown product ${l.productId}`);

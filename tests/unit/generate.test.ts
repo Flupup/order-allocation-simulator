@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { CONDITIONS, CONDITION_RULES, generateScenario } from "../../src/data/generate";
+import { CONDITIONS, generateScenario } from "../../src/data/generate";
 import { createRandom } from "../../src/data/random";
 import type { Scenario, Tier } from "../../src/engine/types";
 import { binCode } from "../../src/engine/routing";
@@ -7,6 +7,13 @@ import { binCode } from "../../src/engine/routing";
 const cartons = (items: { quantity: number }[]) => items.reduce((sum, { quantity }) => sum + quantity, 0);
 const demandOf = (s: Scenario, productId?: string) =>
   cartons(s.orders.flatMap((o) => o.lines).filter((l) => !productId || l.productId === productId));
+
+/** Copied from the specification, not from the generator. */
+const SPECIFICATION = {
+  normal: { stockPercent: [110, 140], openingPercent: 100, capacityPercent: 130 },
+  shortage: { stockPercent: [60, 100], openingPercent: 60, capacityPercent: 110 },
+  peak: { stockPercent: [64, 106], openingPercent: 60, capacityPercent: 80 },
+} as const;
 
 describe("mulberry32", () => {
   it("matches the published reference sequence for seed 1", () => {
@@ -18,7 +25,7 @@ describe("mulberry32", () => {
 
 describe.each(CONDITIONS)("demo dataset, %s", (condition) => {
   const scenario = generateScenario(condition);
-  const rule = CONDITION_RULES[condition];
+  const rule = SPECIFICATION[condition];
 
   it("is identical for the same seed and different for another", () => {
     expect(generateScenario(condition)).toEqual(scenario);
@@ -55,6 +62,24 @@ describe.each(CONDITIONS)("demo dataset, %s", (condition) => {
       expect(new Set(o.lines.map((l) => l.productId)).size).toBe(o.lines.length);
       for (const l of o.lines) expect(l.quantity).toBeLessThanOrEqual(largest[tierOf.get(o.customerId)!]);
     }
+  });
+
+  it("lets Key customers order more per line", () => {
+    const tierOf = new Map(scenario.customers.map((c) => [c.id, c.tier]));
+    const perLine = (tier: Tier) => {
+      const lines = scenario.orders.filter((o) => tierOf.get(o.customerId) === tier).flatMap((o) => o.lines);
+      return cartons(lines) / lines.length;
+    };
+    expect(perLine("Key")).toBeGreaterThan(1.3 * perLine("Standard"));
+    expect(perLine("Standard")).toBeGreaterThan(1.3 * perLine("Small"));
+  });
+
+  it("scatters the two bins of a product", () => {
+    const neighbours = scenario.products.filter(({ id }) => {
+      const [first, second] = [...new Map(scenario.batches.filter((b) => b.productId === id).map((b) => [binCode(b), b])).values()];
+      return first!.aisle === second!.aisle && Math.abs(first!.bay - second!.bay) === 1;
+    });
+    expect(neighbours.length).toBeLessThan(5);
   });
 
   it("lets Key customers order most often", () => {
