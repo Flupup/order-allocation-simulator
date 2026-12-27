@@ -42,7 +42,7 @@ export function Clipboard({ route }: { route: Route }) {
 
 const ORDERED_CONDITIONS = [...CONDITIONS].reverse();
 
-/** The same choices as one sentence, for pages about a single order. */
+/** The same choices as one sentence, for pages about a single order. That order stays when the week or policy changes. */
 export function ChoiceLine({
   route,
   scenario,
@@ -56,6 +56,8 @@ export function ChoiceLine({
 }) {
   const customer = new Map(scenario.customers.map((c) => [c.id, c]));
   const days = [...new Set(orders.map((o) => o.orderDay))];
+  // An order this policy never picked is not forgotten: it comes back with a policy that does pick it.
+  const asked = route.order ?? order.id;
   return (
     <form className="choice-line" aria-label="What to show" onSubmit={(event) => event.preventDefault()}>
       <label className="wide">
@@ -76,7 +78,7 @@ export function ChoiceLine({
       </label>
       <label>
         in a
-        <select value={route.condition} onChange={(event) => choose(route, { condition: event.target.value as Condition })}>
+        <select value={route.condition} onChange={(event) => choose(route, { order: asked, condition: event.target.value as Condition })}>
           {ORDERED_CONDITIONS.map((condition) => (
             <option key={condition} value={condition}>
               {CONDITION_NAME[condition].toLowerCase()}
@@ -86,7 +88,7 @@ export function ChoiceLine({
       </label>
       <label>
         when we serve
-        <select value={route.policy} onChange={(event) => choose(route, { policy: event.target.value as Route["policy"] })}>
+        <select value={route.policy} onChange={(event) => choose(route, { order: asked, policy: event.target.value as Route["policy"] })}>
           {POLICIES.map((policy) => (
             <option key={policy} value={policy}>
               {POLICY_NAMES[policy].toLowerCase()}
@@ -95,5 +97,16 @@ export function ChoiceLine({
         </select>
       </label>
     </form>
+  );
+}
+
+/** Shown when the address asks for an order this page cannot show. */
+export function OtherOrder({ asked, scenario, shown }: { asked: string | null; scenario: Scenario; shown: Order }) {
+  if (asked === null || asked === shown.id) return null;
+  const exists = scenario.orders.some((o) => o.id === asked);
+  return (
+    <p className="notice" role="status">
+      {exists ? `Nothing of ${asked} was picked this week under this policy.` : `There is no order ${asked}.`} This is {shown.id} instead.
+    </p>
   );
 }

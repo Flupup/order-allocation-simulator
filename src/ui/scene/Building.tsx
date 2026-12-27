@@ -49,6 +49,9 @@ const BinBoxes = memo(function BinBoxes({ aisle, bay, shelf, boxes }: { aisle: n
   ));
 });
 
+/** The aisle signs hang at the back end of each rack, where no shopkeeper stands in front of them. */
+const SIGN = 2.05;
+
 const BAY_NUMBERS = Array.from({ length: BAYS }, (_, i) => BAYS - i);
 
 interface RackProps {
@@ -94,7 +97,7 @@ export const Rack = memo(function Rack({ aisle, stock, catIn }: RackProps) {
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <g transform={`translate(${isoX(a + 0.6, front)} ${isoY(a + 0.6, front, RACK.posts)})`}>
+      <g transform={`translate(${isoX(a + 0.6, RACK.firstBay)} ${isoY(a + 0.6, RACK.firstBay, SIGN)})`}>
         <path d="M-10 -9l20 11.500v16l-20 -11.500z" fill="#FFFDF6" stroke={INK} strokeWidth="1.3" strokeLinejoin="round" />
         <text y="10" className="scene-aisle" textAnchor="middle">
           {aisle}

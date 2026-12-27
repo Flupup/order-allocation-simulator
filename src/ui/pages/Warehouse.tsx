@@ -1,11 +1,11 @@
 import { useState } from "react";
 import { binCode } from "../../engine/routing";
 import type { PickTour } from "../../engine/types";
-import { REPORTS } from "../../reporting/reports";
+import { REPORTS, type OrderWalkRow } from "../../reporting/reports";
 import type { ConditionResult } from "../../reporting/run";
-import { useReport, useSimulation } from "../data";
+import { useReport, useSimulation, type Loaded } from "../data";
 import { cartons, kilometres, metres, percent } from "../format";
-import { ChoiceLine } from "../parts/Choices";
+import { ChoiceLine, OtherOrder } from "../parts/Choices";
 import { FloorMap } from "../parts/FloorMap";
 import { Hand, Show, Simulated, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
@@ -36,6 +36,9 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
   const [chosen, setChosen] = useState<{ order: string; index: number } | null>(null);
   const tour = (chosen?.order === order.id ? own[chosen.index] : undefined) ?? longest;
 
+  const walk = useReport(route.condition, "orderWalk", { policy: route.policy, order: order.id });
+  const measured = walk.status === "ready" ? walk.value.find((w) => w.day === tour.day && w.tourNo === tour.tourNo) : undefined;
+
   const batch = new Map(scenario.batches.map((b) => [b.id, b]));
   const product = new Map(scenario.products.map((p) => [p.id, p.name]));
   const take = (code: string) =>
@@ -47,11 +50,7 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
   return (
     <>
       <ChoiceLine route={route} scenario={scenario} orders={orders} order={order} />
-      {route.order && picked.has(route.order) === false && (
-        <p className="notice" role="status">
-          Nothing of {route.order} was picked this week under this policy. This is {order.id} instead.
-        </p>
-      )}
+      <OtherOrder asked={route.order} scenario={scenario} shown={order} />
       {own.length > 1 && (
         <fieldset className="tours">
           <legend>{order.id} was picked in more than one round</legend>
@@ -70,7 +69,7 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
         <figure>
           <figcaption>
             <h2>As listed on the order</h2>
-            <Hand>{metres(tour.baselineDistance)}</Hand>
+            <Hand>{measured ? metres(measured.baselineDistance) : "..."}</Hand>
           </figcaption>
           <Tape metres={tour.baselineDistance} longest={tour.baselineDistance} />
           <FloorMap
@@ -82,7 +81,7 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
         <figure>
           <figcaption>
             <h2>Shortest route</h2>
-            <Hand>{metres(tour.optimisedDistance)}</Hand>
+            <Hand>{measured ? metres(measured.optimisedDistance) : "..."}</Hand>
           </figcaption>
           <Tape metres={tour.optimisedDistance} longest={tour.baselineDistance} />
           <FloorMap
@@ -103,25 +102,30 @@ function Walk({ route, result: { scenario, results } }: { route: Route; result: 
               </li>
             ))}
           </ol>
-          <WeekWalk route={route} orderId={order.id} metresSaved={saved(tour)} />
+          <WeekWalk walk={walk} tour={tour} />
         </div>
       </div>
     </>
   );
 }
 
-function WeekWalk({ route, orderId, metresSaved }: { route: Route; orderId: string; metresSaved: number }) {
-  const walk = useReport(route.condition, "orderWalk", { policy: route.policy, order: orderId });
+function WeekWalk({ walk, tour }: { walk: Loaded<OrderWalkRow[]>; tour: PickTour }) {
   return (
     <>
-      <p>{metresSaved > 0 ? `The short way saves ${metres(metresSaved)} on this round.` : "The list was already in the best order."}</p>
-      <Show loaded={walk} what="the week's walking">
-        {([row]) => (
-          <p>
-            Over the whole week the pickers walk {kilometres(row!.weekOptimisedDistance)} instead of{" "}
-            {kilometres(row!.weekBaselineDistance)}, which is {percent(row!.weekDistanceSaved)} less.
-          </p>
-        )}
+      <Show loaded={walk} what="the walking">
+        {(rows) => {
+          const row = rows.find((w) => w.day === tour.day && w.tourNo === tour.tourNo)!;
+          const less = row.baselineDistance - row.optimisedDistance;
+          return (
+            <>
+              <p>{less > 0 ? `The short way saves ${metres(less)} on this round.` : "The list was already in the best order."}</p>
+              <p>
+                Over the whole week the pickers walk {kilometres(row.weekOptimisedDistance)} instead of{" "}
+                {kilometres(row.weekBaselineDistance)}, which is {percent(row.weekDistanceSaved)} less.
+              </p>
+            </>
+          );
+        }}
       </Show>
       <ViewSql sql={REPORTS.orderWalk.sql} about="the walking distances" />
     </>

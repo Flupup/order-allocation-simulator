@@ -78,10 +78,24 @@ test("Warehouse shows both routes for a chosen order, round by round", async ({ 
   await expectNoSidewaysScroll(page);
 });
 
-test("Warehouse says so when the chosen order was never picked", async ({ page }) => {
-  await page.goto("#/warehouse?condition=peak&policy=fcfs&order=SO999");
-  await expect(page.getByText("Nothing of SO999 was picked this week")).toBeVisible();
-});
+for (const path of ["warehouse", "trace"]) {
+  test(`${path} says so when the address names an order that does not exist`, async ({ page }) => {
+    await page.goto(`#/${path}?order=SO999`);
+    await expect(page.getByText("There is no order SO999. This is SO")).toBeVisible();
+  });
+
+  test(`${path} keeps following the same order when the policy changes`, async ({ page }) => {
+    await page.goto(`#/${path}`);
+    const order = page.getByRole("combobox", { name: "Order" });
+    const first = await order.inputValue();
+    for (const policy of ["key", "proportional", "margin", "fcfs"]) {
+      await page.getByRole("combobox", { name: "when we serve" }).selectOption(policy);
+      await expect(page).toHaveURL(new RegExp(`policy=${policy}&order=${first}`));
+      const shown = await order.inputValue();
+      if (shown !== first) await expect(page.getByText(`Nothing of ${first} was picked this week`)).toBeVisible();
+    }
+  });
+}
 
 test("Order trace follows one order from reservation to invoice", async ({ page }) => {
   await page.goto("#/trace?condition=peak&policy=key&order=SO048");

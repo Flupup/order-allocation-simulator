@@ -1,5 +1,5 @@
 import type { OverviewData } from "../../reporting/overview";
-import { number } from "../format";
+import { cartons, number } from "../format";
 
 const EACH = 1000;
 const SIZE = 30;
@@ -18,6 +18,7 @@ export function ScarcityShelf({ data }: { data: OverviewData }) {
   const starts = parts.map((_, i) => parts.slice(0, i).reduce((sum, p) => sum + p.cartons, 0));
   return (
     <div className="scarcity">
+      <p>One drawn carton is {cartons(EACH)}.</p>
       <ul style={{ gridTemplateColumns: parts.map((p) => `${p.cartons}fr`).join(" ") }}>
         {parts.map((p) => (
           <li key={p.kind}>
@@ -45,7 +46,6 @@ export function ScarcityShelf({ data }: { data: OverviewData }) {
           }),
         )}
       </svg>
-      <p className="sr-only">Each carton in the drawing stands for {number(EACH)}.</p>
     </div>
   );
 }

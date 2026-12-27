@@ -3,7 +3,7 @@ import { REPORTS, type OrderTraceRow } from "../../reporting/reports";
 import type { ConditionResult } from "../../reporting/run";
 import { useReport, useSimulation } from "../data";
 import { cartons, number, rupiah } from "../format";
-import { ChoiceLine } from "../parts/Choices";
+import { ChoiceLine, OtherOrder } from "../parts/Choices";
 import { Hand, Show, Simulated, Stamp, ViewSql } from "../parts/Paper";
 import type { Route } from "../route";
 
@@ -30,6 +30,7 @@ function Trace({ route, result: { scenario, results } }: { route: Route; result:
   return (
     <>
       <ChoiceLine route={route} scenario={scenario} orders={scenario.orders} order={order} />
+      <OtherOrder asked={route.order} scenario={scenario} shown={order} />
       <Show loaded={trace} what={order.id}>
         {(rows) => {
           const allDays = [...new Set(rows.map((r) => r.day))];

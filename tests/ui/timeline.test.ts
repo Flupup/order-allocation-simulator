@@ -1,11 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { CONDITIONS } from "../../src/data/generate";
-import { binCode } from "../../src/engine/routing";
+import { binCode, binPoint } from "../../src/engine/routing";
 import { POLICIES } from "../../src/engine/types";
 import { simulateCondition } from "../../src/reporting/run";
 import { CARTONS_PER_BOX, boxesFor } from "../../src/ui/scene/Building";
+import { floorPosition } from "../../src/ui/scene/iso";
+import { describeFrame } from "../../src/ui/scene/Scene";
 import { poseOf } from "../../src/ui/scene/pose";
 import { buildTimeline, endOfNextDay, frameAt, moodOf } from "../../src/ui/timeline";
+import { parseBin, walkPath } from "../../src/ui/walkPath";
 
 const sum = <T>(items: T[], value: (item: T) => number) => items.reduce((total, item) => total + value(item), 0);
 const cartonsIn = (items: { lines: { quantity: number }[] }[]) => sum(items, (i) => sum(i.lines, (l) => l.quantity));
@@ -76,10 +79,44 @@ describe.each(RUNS)("$name", ({ scenario, result, timeline }) => {
     }
   });
 
-  it("follows a calculated tour of that day, to the shortest order of stops", () => {
-    for (const { day, tour, picked } of timeline.days) {
+  it("never shows a later step before the earlier one: receive, orders, pick, ship, invoice", () => {
+    const order = ["receive", "orders", "pick", "load", "note"];
+    for (const [i, plan] of timeline.days.entries()) {
+      const kinds = plan.steps.map((s) => order.indexOf(s.kind));
+      expect(kinds).toEqual([...kinds].sort());
+      const before = i === 0 ? frameAt(timeline, 0).totals : frameAt(timeline, endOf(i)).totals;
+      for (const step of plan.steps) {
+        const { totals } = frameAt(timeline, (step.start + step.end) / 2);
+        const today = (key: "picked" | "shipped" | "invoiced") => totals[key] - before[key];
+        const reached = order.indexOf(step.kind);
+        expect(today("picked")).toBe(reached < 2 ? 0 : reached > 2 ? plan.picked : Math.round(plan.picked / 2));
+        expect(today("shipped")).toBe(reached < 3 ? 0 : reached > 3 ? plan.shipped : Math.round(plan.shipped / 2));
+        expect(today("invoiced")).toBe(reached < 4 ? 0 : Math.round(plan.invoiced / 2));
+      }
+    }
+  });
+
+  it("walks a calculated tour of that day, stop by stop along the shortest route", () => {
+    for (const { day, tour, picked, steps } of timeline.days) {
       expect(tour === null).toBe(picked === 0);
-      if (tour) expect(result.tours.filter((t) => t.day === day)).toContain(tour);
+      if (!tour) continue;
+      expect(result.tours.filter((t) => t.day === day)).toContain(tour);
+      const pick = steps.find((s) => s.kind === "pick")!;
+      const places = tour.optimisedStops.map((code) => binPoint(parseBin(code)));
+      walkPath(places).stopAt.forEach((metres, i) => {
+        const { picker } = poseOf(frameAt(timeline, pick.start + (pick.end - pick.start) * (metres / tour.optimisedDistance)));
+        const expected = floorPosition(places[i]!);
+        expect(picker.a).toBeCloseTo(expected.a, 6);
+        expect(picker.b).toBeCloseTo(expected.b, 6);
+      });
+    }
+  });
+
+  it("says that the queue is waiting only when somebody is", () => {
+    for (const { day, orders, owedAfter, shipped, steps } of timeline.days) {
+      if (orders > 0) continue;
+      const text = describeFrame(frameAt(timeline, steps.find((s) => s.kind === "orders")!.end));
+      expect(text).toBe(`Day ${day}. No new orders${owedAfter + shipped > 0 ? ". The queue is still waiting." : ", and nobody is waiting."}`);
     }
   });
 

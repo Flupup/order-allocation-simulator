@@ -222,7 +222,9 @@ export function describeFrame({ plan, step }: Frame): string {
     case "orders":
       return plan.orders > 0
         ? `${day} ${plan.orders} orders come in, for ${cartons(plan.ordered)}.`
-        : `${day} No new orders. The queue is still waiting.`;
+        : plan.owedAfter + plan.shipped > 0
+          ? `${day} No new orders. The queue is still waiting.`
+          : `${day} No new orders, and nobody is waiting.`;
     case "pick":
       return `${day} The pickers take ${cartons(plan.picked)} off the racks.`;
     case "load":

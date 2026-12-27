@@ -282,6 +282,9 @@ nav [aria-current] {
 .scarcity {
   grid-column: 1 / -1;
 }
+.scarcity > p {
+  padding-bottom: 0.75rem;
+}
 .scarcity ul {
   display: grid;
   align-items: end;
@@ -792,8 +795,8 @@ nav [aria-current] {
 .others {
   grid-column: 1 / -1;
 }
-.others table {
-  min-width: 35rem;
+.others td {
+  white-space: nowrap;
 }
 .others [aria-current] th {
   background: var(--cobalt);
@@ -1241,9 +1244,6 @@ select optgroup {
   font-weight: 700;
   border: 0;
 }
-.process {
-  min-width: 46rem;
-}
 .process text {
   font-size: 19px;
   font-weight: 700;
@@ -1403,6 +1403,7 @@ select optgroup {
   }
   .chart-narrow {
     display: block;
+    width: 100%;
   }
   .order-slip {
     padding-inline: 2.75rem;
@@ -1439,6 +1440,40 @@ select optgroup {
   .scene-hand,
   .scene-label {
     font-size: 19px;
+  }
+  .scene-out-of {
+    font-size: 15px;
+  }
+  .scene-aisle {
+    font-size: 17px;
+  }
+  .scene-calendar-head {
+    font-size: 12.5px;
+  }
+  .others :is(table, tbody, tr, th, td) {
+    display: block;
+  }
+  .others thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .others tr {
+    margin-bottom: 1.25rem;
+  }
+  .others tbody th {
+    font-weight: 700;
+    border-bottom: 2px solid var(--plum);
+  }
+  .others td {
+    display: flex;
+    justify-content: space-between;
+    padding-right: 0;
+  }
+  .others td::before {
+    content: attr(data-name);
   }
 }
 

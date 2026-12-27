@@ -16,9 +16,12 @@ const SUPPLIER_COLOURS: Record<string, string> = {
 /** The drawing has its own origin. This puts its parking place at the loading dock. */
 const TO_DOCK = `translate(${(isoX(-0.8, 1.5) - 318.4).toFixed(1)} ${(isoY(-0.8, 1.5) - 62).toFixed(1)})`;
 
+/** The road is longer than the picture. Trucks fade before they reach its edge, instead of being cut off. */
+const IN_SIGHT = 10;
+
 export function Truck({ along, supplier = false }: { along: number; supplier?: boolean }) {
   return (
-    <g transform={translate(0, along)}>
+    <g transform={translate(0, along)} opacity={Math.min(1, Math.max(0, (IN_SIGHT - Math.abs(along)) / 4))}>
       <g transform={TO_DOCK}>
         <TruckBody supplier={supplier} />
         {along !== 0 && (

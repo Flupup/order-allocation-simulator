@@ -13,7 +13,7 @@ const ALL = [CONTROL, ...MUTANTS];
 if (process.env.MUTANT) await runMutant(ALL[Number(process.env.MUTANT)]);
 else await runAll();
 
-async function runMutant({ file, find, replace }) {
+async function runMutant({ file, find, replace, tests = ["tests/unit", "tests/golden", "tests/property", "tests/sql"] }) {
   let applied = false;
   const plugin = {
     name: "mutant",
@@ -28,7 +28,7 @@ async function runMutant({ file, find, replace }) {
   const silent = { onInit() {} };
   const vitest = await startVitest(
     "test",
-    ["tests/unit", "tests/golden", "tests/property", "tests/sql"],
+    tests,
     { watch: false, reporters: [silent], maxWorkers: 2, fsModuleCache: false },
     { plugins: [plugin] },
   );

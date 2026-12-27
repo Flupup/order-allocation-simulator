@@ -16,11 +16,14 @@ test("Next day walks through the week and ends at the ledger", async ({ page }) 
   await expect(ledger).toContainText("Small shops got 19.2%");
   await expect(ledger).toContainText("Rp 707,118,784");
   await expect(ledger).toContainText("None of them differs from its invoice.");
-  await expect(ledger.getByText("View SQL")).toHaveCount(5);
+  await expect(ledger.getByText("View SQL")).toHaveCount(6);
   await expectNoSidewaysScroll(page);
   await expectAccessible(page);
 
-  await page.getByRole("button", { name: "Start over" }).click();
+  // The button that was pressed is switched off or gone, so the main button takes over the keyboard.
+  await expect(page.getByRole("button", { name: "Read the ledger" })).toBeFocused();
+  await page.getByRole("button", { name: "Start over" }).press("Enter");
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeFocused();
   await expect(ledger).toBeHidden();
   await expect(next).toBeEnabled();
 });
@@ -47,10 +50,13 @@ test("the week and the policy can be changed by keyboard", async ({ page }) => {
   await expect(page.getByRole("region", { name: "Stock shortage, key customers first" })).toContainText("The same week, all four ways");
 });
 
-test("the normal week ends with little left to complain about", async ({ page }) => {
+test("the normal week ends with everyone served, and blames nobody", async ({ page }) => {
   await page.goto("#/simulate?condition=normal");
   await page.getByRole("button", { name: "Skip to results" }).click();
+  await expect(page.locator(".caption")).toHaveText("Day 6. 0 cartons sent. Nobody is waiting.");
   const ledger = page.getByRole("region", { name: "Normal week, first come, first served" });
+  await expect(ledger.locator(".stamp")).toHaveText("Everyone served on time");
+  await expect(ledger).toContainText("Nobody. Every shop got everything it ordered.");
   await expect(ledger).toContainText("None of them differs from its invoice.");
   await expectNoSidewaysScroll(page);
 });

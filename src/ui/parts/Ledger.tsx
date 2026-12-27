@@ -107,11 +107,12 @@ function WorstServed({ route: { condition, policy } }: { route: Chosen }) {
     <div className="worst">
       <h3>Served worst</h3>
       <Show loaded={useReport(condition, "worstServed")} what="the shops">
-        {(rows) => (
-          <ol>
-            {rows
-              .filter((r) => r.policy === policy)
-              .map((r) => (
+        {(rows) => {
+          const short = rows.filter((r) => r.policy === policy && r.fillRate < 1);
+          if (short.length === 0) return <p>Nobody. Every shop got everything it ordered.</p>;
+          return (
+            <ol>
+              {short.map((r) => (
                 <li key={r.customerId}>
                   {r.customerName}{" "}
                   <Hand>
@@ -119,8 +120,9 @@ function WorstServed({ route: { condition, policy } }: { route: Chosen }) {
                   </Hand>
                 </li>
               ))}
-          </ol>
-        )}
+            </ol>
+          );
+        }}
       </Show>
       <ViewSql sql={REPORTS.worstServed.sql} about="the worst-served shops" />
     </div>
@@ -185,42 +187,47 @@ function BackorderChart({ rows }: { rows: DailyBackorderRow[] }) {
   );
 }
 
+const COMPARED: [name: string, value: (k: KpiRow) => string][] = [
+  ["Shipped", (k) => cartons(k.shippedCartons)],
+  ["On time, in full", (k) => `${number(k.otifOrders)} orders`],
+  ["Gross margin", (k) => rupiah(k.grossMargin)],
+  ["Worst-served shop got", (k) => percent(k.worstCustomerFillRate)],
+];
+
+/** On a phone every policy becomes its own block. The roles keep it a table for screen readers there too. */
 function OtherPolicies({ kpis, policy }: { kpis: KpiRow[]; policy: string }) {
   return (
     <div className="others">
       <h3>The same week, all four ways</h3>
-      <div className="scroll" tabIndex={0} role="region" aria-label="Comparison of the four policies">
-        <table>
-          <thead>
-            <tr>
-              <th scope="col">Serve first</th>
-              <th scope="col">Shipped, cartons</th>
-              <th scope="col">On time, in full, orders</th>
-              <th scope="col">Gross margin</th>
-              <th scope="col">Worst-served shop got</th>
-            </tr>
-          </thead>
-          <tbody>
-            {kpis.map((k) => (
-              <tr key={k.policy} aria-current={k.policy === policy ? "true" : undefined}>
-                <th scope="row">{k.policyName}</th>
-                <td>
-                  <Hand>{number(k.shippedCartons)}</Hand>
-                </td>
-                <td>
-                  <Hand>{number(k.otifOrders)}</Hand>
-                </td>
-                <td>
-                  <Hand>{rupiah(k.grossMargin)}</Hand>
-                </td>
-                <td>
-                  <Hand>{percent(k.worstCustomerFillRate)}</Hand>
-                </td>
-              </tr>
+      <table role="table">
+        <thead role="rowgroup">
+          <tr role="row">
+            <th scope="col" role="columnheader">
+              Serve first
+            </th>
+            {COMPARED.map(([name]) => (
+              <th key={name} scope="col" role="columnheader">
+                {name}
+              </th>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {kpis.map((k) => (
+            <tr key={k.policy} role="row" aria-current={k.policy === policy ? "true" : undefined}>
+              <th scope="row" role="rowheader">
+                {k.policyName}
+              </th>
+              {COMPARED.map(([name, value]) => (
+                <td key={name} role="cell" data-name={name}>
+                  <Hand>{value(k)}</Hand>
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <ViewSql sql={REPORTS.kpiByPolicy.sql} about="the four policies" />
     </div>
   );
 }

@@ -44,6 +44,7 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
   const calm = useCalm();
   const ledger = useRef<HTMLDivElement>(null);
   const goToLedger = useRef(false);
+  const mainButton = useRef<HTMLButtonElement>(null);
 
   const finished = time >= duration;
   const frame = frameAt(timeline, time === 0 && !playing ? opening(timeline) : time);
@@ -61,7 +62,16 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
     if (calm) player.pause();
   }, [calm, player]);
 
-  const nextDay = () => player.jumpTo(endOfNextDay(timeline, time));
+  const nextDay = () => {
+    const end = endOfNextDay(timeline, time);
+    player.jumpTo(end);
+    // The last day switches this button off, so the keyboard moves on to the main one.
+    if (end === duration) mainButton.current?.focus();
+  };
+  const startOver = () => {
+    player.jumpTo(0);
+    mainButton.current?.focus();
+  };
   const [mainName, mainAction] = finished
     ? ["Read the ledger", readLedger]
     : calm
@@ -78,7 +88,7 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
           {description}
         </p>
         <div className="controls">
-          <button type="button" className="main" onClick={mainAction}>
+          <button type="button" className="main" ref={mainButton} onClick={mainAction}>
             {mainName}
           </button>
           {!calm && (
@@ -108,14 +118,15 @@ function Week({ route, result }: { route: Route; result: ConditionResult }) {
             Skip to results
           </button>
           {time > 0 && (
-            <button type="button" onClick={() => player.jumpTo(0)}>
+            <button type="button" onClick={startOver}>
               Start over
             </button>
           )}
         </div>
         <p className="scale">
-          Showing 3 of {result.scenario.customers.length} shops, the busiest of each tier. One drawn carton stands for up to{" "}
-          {CARTONS_PER_BOX}. The numbers cover all {result.scenario.orders.length} orders.
+          Showing 3 of {result.scenario.customers.length} shops, the busiest of each tier. On the racks, one drawn carton stands for up to{" "}
+          {CARTONS_PER_BOX}. Cartons on the move only show that something moves. The numbers cover all{" "}
+          {result.scenario.orders.length} orders.
         </p>
       </div>
       <DeliveryNote frame={frame} />

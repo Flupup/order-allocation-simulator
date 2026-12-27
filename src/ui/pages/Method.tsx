@@ -60,7 +60,8 @@ export default function Method() {
         </dl>
         <p>
           The figures are calculated twice, once in TypeScript and once in SQL. The automated tests only pass when both agree to the
-          last carton and rupiah. The pages show the SQL figures.
+          last carton and rupiah. The comparison, the ledger, the distances and the order trace show the SQL figures. The animation
+          and its delivery note are drawn from the simulation itself.
         </p>
       </section>
 
